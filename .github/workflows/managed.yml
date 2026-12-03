@@ -1,7 +1,7 @@
-name: V33 transport repair validation
+name: V34 transport repair validation
 on:
   push:
-    branches: [fix/v33-baseline-diagnostics]
+    branches: [fix/v34-waze-timing]
   workflow_dispatch:
 permissions:
   contents: read
@@ -48,9 +48,10 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Native metadata helper and renewable lease bounds
         run: |
-          gcc -O2 -Wall -Wextra -Werror -DFILE_GUARD_TEST recovery/file-guard-v33.c -o /tmp/guard
+          gcc -O2 -Wall -Wextra -Werror -DFILE_GUARD_TEST recovery/file-guard-v34.c -o /tmp/guard
           python3 tests/test-file-guard.py /tmp/guard
           python3 tests/test-managed-guard.py /tmp/guard
+          python3 tests/test-report-copy.py /tmp/guard
           gcc -O1 -g -fsanitize=address,undefined tests/test-managed-lease.c -o /tmp/lease
           /tmp/lease
   managed-systemd:
@@ -60,7 +61,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Real watchdog, independent lease expiry and factory fallback
         run: |
-          gcc -O2 -Wall -Wextra -Werror -DFILE_GUARD_TEST recovery/file-guard-v33.c -o /tmp/guard
+          gcc -O2 -Wall -Wextra -Werror -DFILE_GUARD_TEST recovery/file-guard-v34.c -o /tmp/guard
           gcc -O1 -g -fsanitize=address,undefined tests/managed-writer.c -ldl -pthread -o /tmp/writer
           sudo python3 tests/test-managed-systemd.py /tmp/guard /tmp/writer recovery
   managed-install-restore:
@@ -70,17 +71,19 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Actual install/stock-return scripts, Linux metadata and private bind mounts
         run: |
-          gcc -O2 -Wall -Wextra -Werror -DFILE_GUARD_TEST recovery/file-guard-v33.c -o /tmp/guard
+          gcc -O2 -Wall -Wextra -Werror -DFILE_GUARD_TEST recovery/file-guard-v34.c -o /tmp/guard
           sudo unshare --mount --net --propagation private python3 tests/test-managed-install.py /tmp/guard recovery
 
   baseline-equivalence:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: V31 playback policy and packet trace equivalence
+      - name: V31 source clock equivalence
         run: |
           gcc -O1 -g -fsanitize=address,undefined tests/test-v31-policy.c -o /tmp/policy
           /tmp/policy
+          gcc -O1 -g -fsanitize=address,undefined tests/test-output-health.c -o /tmp/health
+          /tmp/health
   managed-upgrade:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -88,6 +91,6 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Updater reboot with absent unit, live integration and unsafe absence cases
         run: |
-          gcc -O2 -Wall -Wextra -Werror -DFILE_GUARD_TEST recovery/file-guard-v31.c -o /tmp/guard31
           gcc -O2 -Wall -Wextra -Werror -DFILE_GUARD_TEST recovery/file-guard-v33.c -o /tmp/guard33
-          sudo unshare --mount --net --propagation private python3 tests/test-managed-upgrade.py /tmp/guard31 /tmp/guard33 recovery
+          gcc -O2 -Wall -Wextra -Werror -DFILE_GUARD_TEST recovery/file-guard-v34.c -o /tmp/guard34
+          sudo unshare --mount --net --propagation private python3 tests/test-managed-upgrade.py /tmp/guard33 /tmp/guard34 recovery
