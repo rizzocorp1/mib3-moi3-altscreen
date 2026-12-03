@@ -25,6 +25,7 @@ if a[0]=='is-active':sys.exit(0 if (flag if 'managed' in unit else r/'native-act
 if a[0]=='stop' and 'managed' in unit:flag.unlink(missing_ok=True)
 if a[0]=='start' and 'managed' in unit:flag.write_text('active');(r/'run'/('moi3-altscreen-map-'+version)/'ready').write_text('READY')
 if a[0]=='start' and unit=='multi-display.service':
+ if os.environ.get('SCENARIO','').startswith('updater-') and not (r/'native-active').exists():(r/'unsafe-start').write_text('updater native start');sys.exit(1)
  s=socket.socket(socket.AF_INET6,socket.SOCK_DGRAM)
  try:s.bind(('::',42989))
  except OSError:(r/'unsafe-start').write_text('bad');sys.exit(1)
@@ -42,7 +43,7 @@ if a[0]=='start' and unit=='multi-display.service':
   old_stage=base/'.moi3-altscreen-managed-v31';new_stage=base/'.moi3-altscreen-managed-v33'
   try:
    old=prepare('v31',guard31);entry=root/'old-install';entry.write_text(render((templates/'managed-v31-entry.sh.in').read_text(),old));call('sh',entry,env=env);assert (old_stage/'ENABLED').exists();call('sh',payload/'managed-boot.sh',env=env);assert digest(base/'carplay')==old['PATCH_SHA']
-   new=prepare('v33',guard32);(payload/'managed-install.sh').write_text(render((templates/'managed-v33-entry.sh.in').read_text(),new));prior=render((templates/'managed-v31-entry.sh.in').read_text(),dict(old,MODE='restore')).replace('restore) MARKER=ALTSCREEN_MANAGED_RESTORE.txt','restore) MARKER=ALTSCREEN_MANAGED_INSTALL.txt').replace('$USB/payload/file-guard','$USB/payload/v31-file-guard');old_stop="  systemctl stop moi3-altscreen-managed-v31.service || { echo 'RESTORE PENDING: stock startup restored; controller stop failed; reboot before retry';return 1; }";fixed_stop=render((templates/'managed-stop-absent.sh.in').read_text().rstrip().replace('@VERSION@','v31'),old);assert old_stop in prior;prior=prior.replace(old_stop,fixed_stop);(payload/'restore-v31-for-upgrade.sh').write_text(prior);shutil.copyfile(guard31,payload/'v31-file-guard')
+   new=prepare('v33',guard32);(payload/'managed-install.sh').write_text(render((templates/'managed-v33-entry.sh.in').read_text(),new));prior=render((templates/'managed-v31-entry.sh.in').read_text(),dict(old,MODE='restore')).replace('restore) MARKER=ALTSCREEN_MANAGED_RESTORE.txt','restore) MARKER=ALTSCREEN_MANAGED_INSTALL.txt').replace('$USB/payload/file-guard','$USB/payload/v31-file-guard');old_stop="  systemctl stop moi3-altscreen-managed-v31.service || { echo 'RESTORE PENDING: stock startup restored; controller stop failed; reboot before retry';return 1; }";fixed_stop=render((templates/'managed-stop-absent.sh.in').read_text().rstrip().replace('@VERSION@','v31'),old);assert old_stop in prior;prior=prior.replace(old_stop,fixed_stop);native_start=prior.index('  if ! systemctl is-active --quiet multi-display.service;then');native_end=prior.index('  # Remove only exact installed code.',native_start);prior=prior[:native_start]+(templates/'managed-native-start.sh.in').read_text().rstrip()+'\n'+prior[native_end:];(payload/'restore-v31-for-upgrade.sh').write_text(prior);shutil.copyfile(guard31,payload/'v31-file-guard')
    check_paths=[str(p.relative_to(usb)) for p in payload.iterdir() if p.is_file()]+['ALTSCREEN_MANAGED_INSTALL.txt'];checks='\n'.join(n+'|'+digest(usb/n) for n in check_paths);wrapper=root/'upgrade';wrapper.write_text(render((templates/'managed-v33-upgrade.sh.in').read_text(),dict(new,PAYLOAD_CHECKS=checks)));call('sh','-n',wrapper)
    if scenario=='corrupt-new-library':(payload/'altscreen_handler.so').write_text('corrupt')
    if scenario=='corrupt-prior-helper':(payload/'v31-file-guard').write_text('corrupt')
@@ -51,7 +52,7 @@ if a[0]=='start' and unit=='multi-display.service':
    if scenario=='missing-old-backup':(old_stage/'factory-carplay.sh').unlink()
    if scenario=='new-stage-conflict':new_stage.mkdir()
    if scenario.startswith('updater-'):
-    call('/usr/bin/umount',base/'carplay');shutil.rmtree(root/'run');(root/'run').mkdir();(root/'v31-active').unlink();(base/'carplay.sh').write_bytes(original_start);(old_stage/'ENABLED').unlink()
+    call('/usr/bin/umount',base/'carplay');shutil.rmtree(root/'run');(root/'run').mkdir();(root/'v31-active').unlink();(base/'carplay.sh').write_bytes(original_start);(old_stage/'ENABLED').unlink();(root/'native-active').unlink()
     if scenario=='updater-residue':(root/'run/moi3-altscreen-map-v31').mkdir()
    call('sh',wrapper,env=env);report=(usb/'managed-v33-upgrade.txt').read_text()
    if scenario not in ('success','updater-unit-absent'):
@@ -63,6 +64,7 @@ if a[0]=='start' and unit=='multi-display.service':
     print('PASS: upgrade '+scenario+' refuses safely without arming incomplete V33');continue
    assert 'OPERATION COMPLETE' in report and not old_stage.exists() and (new_stage/'ENABLED').exists();assert digest(base/'carplay.sh')==new['BOOT_SHA'] and (base/'carplay').read_bytes()==original_binary;assert meta(base/'carplay.sh')==original_meta
    assert list(base.glob('.moi3-altscreen-managed-v31-backup-*'));assert (usb/'managed-v31-stock-backup/factory-carplay').read_bytes()==original_binary and (usb/'managed-v33-stock-backup/factory-carplay').read_bytes()==original_binary
+   (root/'native-active').write_text('normal boot factory sender')
    call('sh',payload/'managed-boot.sh',env=env);assert digest(base/'carplay')==new['PATCH_SHA']
    (usb/'ALTSCREEN_MANAGED_INSTALL.txt').unlink();(usb/'ALTSCREEN_MANAGED_RESTORE.txt').write_text('RESTORE');restore=root/'new-restore';restore.write_text(render((templates/'managed-v33-entry.sh.in').read_text(),dict(new,MODE='restore')));call('sh',restore,env=env)
    assert 'OPERATION COMPLETE' in (usb/'managed-v33-setup.txt').read_text();assert (base/'carplay.sh').read_bytes()==original_start and (base/'carplay').read_bytes()==original_binary and meta(base/'carplay.sh')==original_meta and meta(base/'carplay')==binary_meta;assert not new_stage.exists() and not (root/'unsafe-start').exists()

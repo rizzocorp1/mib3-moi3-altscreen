@@ -1,0 +1,9 @@
+  if ! systemctl is-active --quiet multi-display.service;then
+   "$GUARD" port-free || { echo 'RESTORE PENDING: output port still busy';return 1; }
+   if [ "${DEFER_NATIVE_START:-0}" = 1 ];then
+    echo 'FACTORY SENDER DEFERRED: updater runtime absent; restored stock startup will start it on normal boot'
+   else
+    systemctl start multi-display.service || { echo 'RESTORE PENDING: factory sender start failed';return 1; }
+   fi
+  fi
+  if [ "${DEFER_NATIVE_START:-0}" != 1 ];then systemctl is-active --quiet multi-display.service || return 1;fi

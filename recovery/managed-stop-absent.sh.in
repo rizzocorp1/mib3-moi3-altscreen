@@ -3,6 +3,7 @@
    if [ "$loadstate" = 'LoadState=not-found' ] && ! systemctl is-active --quiet moi3-altscreen-managed-@VERSION@.service &&
       [ ! -e "$R/run/systemd/system/moi3-altscreen-managed-@VERSION@.service" ] && [ ! -L "$R/run/systemd/system/moi3-altscreen-managed-@VERSION@.service" ] &&
       [ ! -e "$RAM" ] && [ ! -L "$RAM" ] && matches "$TARGET" '@CARPLAY_SHA@';then
+    DEFER_NATIVE_START=1
     echo 'NO RUNTIME UNIT: exact factory executable and absent RAM/unit paths verified; continuing stock cleanup'
    else
     echo 'RESTORE PENDING: controller stop failed and absence not proven; stock startup restored; preserve report';return 1

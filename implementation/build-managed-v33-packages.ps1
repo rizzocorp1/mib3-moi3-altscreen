@@ -82,10 +82,21 @@ $absentStop=[IO.File]::ReadAllText((Join-Path $recovery 'managed-stop-absent.sh.
 foreach($key in $priorManifest.factoryHashes.psobject.Properties){$absentStop=$absentStop.Replace("@$($key.Name)@",[string]$key.Value)}
 if(!$priorEntry.Contains($oldStop)){throw 'Prior stop sequence differs; no blind patch permitted'}
 $priorEntry=$priorEntry.Replace($oldStop,$absentStop)
+$oldNative=@'
+  if ! systemctl is-active --quiet multi-display.service;then
+   "$GUARD" port-free || { echo 'RESTORE PENDING: output port still busy';return 1; }
+   systemctl start multi-display.service || { echo 'RESTORE PENDING: factory sender start failed';return 1; }
+  fi
+  systemctl is-active --quiet multi-display.service || return 1
+'@
+$oldNative=$oldNative.Replace("`r`n","`n").TrimEnd()
+$newNative=[IO.File]::ReadAllText((Join-Path $recovery 'managed-native-start.sh.in')).Replace("`r`n","`n").TrimEnd()
+if(!$priorEntry.Contains($oldNative)){throw 'Prior native restart sequence differs; no blind patch'}
+$priorEntry=$priorEntry.Replace($oldNative,$newNative)
 $priorEntryBytes=$utf8.GetBytes($priorEntry)
 $null=New-Item -ItemType Directory -Path $outputPath
 $sourceHashes=[ordered]@{}
-foreach($item in @((Get-ChildItem -LiteralPath (Split-Path $HandlerSource) -File), (Get-Item -LiteralPath $guardSource), (Get-Item -LiteralPath (Join-Path $recovery 'file-guard.c')), (Get-Item -LiteralPath (Join-Path $recovery 'resource-audit-v17.h')), (Get-Item -LiteralPath (Join-Path $recovery 'video-export-v16.h')), (Get-ChildItem -LiteralPath $recovery -Filter 'managed-v33-*.sh.in'), (Get-Item -LiteralPath (Join-Path $recovery 'managed-stop-absent.sh.in')), (Get-Item -LiteralPath (Join-Path $PSScriptRoot 'add-handler-dependency.py'))) | ForEach-Object {$_}){
+foreach($item in @((Get-ChildItem -LiteralPath (Split-Path $HandlerSource) -File), (Get-Item -LiteralPath $guardSource), (Get-Item -LiteralPath (Join-Path $recovery 'file-guard.c')), (Get-Item -LiteralPath (Join-Path $recovery 'resource-audit-v17.h')), (Get-Item -LiteralPath (Join-Path $recovery 'video-export-v16.h')), (Get-ChildItem -LiteralPath $recovery -Filter 'managed-v33-*.sh.in'), (Get-Item -LiteralPath (Join-Path $recovery 'managed-stop-absent.sh.in')), (Get-Item -LiteralPath (Join-Path $recovery 'managed-native-start.sh.in')), (Get-Item -LiteralPath (Join-Path $PSScriptRoot 'add-handler-dependency.py'))) | ForEach-Object {$_}){
  if($item.Extension -in '.c','.h','.in','.py'){$sourceHashes[$item.Name]=File-Digest $item.FullName}
 }
 foreach($mode in @('install','restore')){

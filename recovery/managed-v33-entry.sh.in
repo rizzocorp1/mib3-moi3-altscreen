@@ -52,6 +52,7 @@ run(){
    if [ "$loadstate" = 'LoadState=not-found' ] && ! systemctl is-active --quiet moi3-altscreen-managed-v33.service &&
       [ ! -e "$R/run/systemd/system/moi3-altscreen-managed-v33.service" ] && [ ! -L "$R/run/systemd/system/moi3-altscreen-managed-v33.service" ] &&
       [ ! -e "$RAM" ] && [ ! -L "$RAM" ] && matches "$TARGET" '@CARPLAY_SHA@';then
+    DEFER_NATIVE_START=1
     echo 'NO RUNTIME UNIT: exact factory executable and absent RAM/unit paths verified; continuing stock cleanup'
    else
     echo 'RESTORE PENDING: controller stop failed and absence not proven; stock startup restored; preserve report';return 1
@@ -67,9 +68,13 @@ run(){
   matches "$TARGET" '@CARPLAY_SHA@' && "$GUARD" same-meta "$STAGE/factory-carplay" "$TARGET" || return 1
   if ! systemctl is-active --quiet multi-display.service;then
    "$GUARD" port-free || { echo 'RESTORE PENDING: output port still busy';return 1; }
-   systemctl start multi-display.service || { echo 'RESTORE PENDING: factory sender start failed';return 1; }
+   if [ "${DEFER_NATIVE_START:-0}" = 1 ];then
+    echo 'FACTORY SENDER DEFERRED: updater runtime absent; restored stock startup will start it on normal boot'
+   else
+    systemctl start multi-display.service || { echo 'RESTORE PENDING: factory sender start failed';return 1; }
+   fi
   fi
-  systemctl is-active --quiet multi-display.service || return 1
+  if [ "${DEFER_NATIVE_START:-0}" != 1 ];then systemctl is-active --quiet multi-display.service || return 1;fi
   # Remove only exact installed code. Backups, logs and unknown files remain
   # inactive for verification, never recursively delete an installation tree.
   while IFS='|' read -r name expected;do
