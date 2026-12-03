@@ -64,12 +64,15 @@
 #include <errno.h>
 #include <poll.h>
 
-#define LOG_FILE_DATA       "/data/lge/smartlink/carplay/carplay-handler-v31.log"
-#define LOG_FILE_APPRW      "/lge/app_rw/smartlink/carplay/carplay-handler-v31.log"
-#define LOG_FILE_FALLBACK   "/tmp/carplay-handler-v31.log"
+#define LOG_FILE_DATA       "/data/lge/smartlink/carplay/carplay-handler-v33.log"
+#define LOG_FILE_APPRW      "/lge/app_rw/smartlink/carplay/carplay-handler-v33.log"
+#define LOG_FILE_FALLBACK   "/tmp/carplay-handler-v33.log"
 
 static FILE *g_log_fp = NULL;
 static int g_log_closed;
+static FILE *g_startup_fp;
+static size_t g_startup_bytes;
+static int g_startup_disabled;
 static int g_kmsg_fd = -1;
 static pthread_mutex_t g_log_mutex = PTHREAD_MUTEX_INITIALIZER;
 
@@ -109,13 +112,21 @@ static void log_msg(const char *tag, const char *fmt, ...) {
         long position=ftell(g_log_fp);
         if(position<0 || (position>=524288 && (ftruncate(fileno(g_log_fp),0)!=0 || fseek(g_log_fp,0,SEEK_SET)!=0))){fclose(g_log_fp);g_log_fp=NULL;}
     }
-    if (g_log_fp) {
-        time_t now = time(NULL);
-        struct tm *tm_info = localtime(&now);
-        char time_str[32];
-        strftime(time_str, sizeof(time_str), "%H:%M:%S", tm_info);
-        fprintf(g_log_fp, "[%s] [%s] %s\n", time_str, tag, buffer);
-        fflush(g_log_fp);
+    time_t wall_now=time(NULL);struct tm wall_tm;char wall[32]="unknown";
+    if(localtime_r(&wall_now,&wall_tm))strftime(wall,sizeof(wall),"%H:%M:%S",&wall_tm);
+    struct timespec mt;uint64_t mono_ms=0;
+    if(clock_gettime(CLOCK_MONOTONIC,&mt)==0 && mt.tv_sec>=0)mono_ms=(uint64_t)mt.tv_sec*1000+(uint64_t)mt.tv_nsec/1000000;
+    if(g_log_fp){fprintf(g_log_fp,"[%s] [monoMs=%llu] [%s] %s\n",wall,(unsigned long long)mono_ms,tag,buffer);fflush(g_log_fp);}
+    /* Preserve initial configuration independently of the rotating event log.
+     * Append at most64KiB for this installed version; no video or route payload. */
+    int startup_tag=!strcmp(tag,"INIT") || !strcmp(tag,"GUIDANCE") || !strcmp(tag,"AVCC_META") || !strcmp(tag,"HANDOFF") || !strcmp(tag,"LAYOUT") || !strcmp(tag,"CRYPTO") || !strcmp(tag,"H264_META");
+    if(startup_tag && !g_startup_disabled){
+        if(!g_startup_fp){g_startup_fp=fopen("/data/lge/smartlink/carplay/carplay-startup-v33.log","a");if(g_startup_fp){long pos=ftell(g_startup_fp);if(pos<0 || pos>=65536){fclose(g_startup_fp);g_startup_fp=NULL;g_startup_disabled=1;}else g_startup_bytes=(size_t)pos;}else g_startup_disabled=1;}
+        if(g_startup_fp){char entry[1200];int n=snprintf(entry,sizeof(entry),"[%s] [monoMs=%llu] [%s] %s\n",wall,(unsigned long long)mono_ms,tag,buffer);
+            if(n>0 && (size_t)n<sizeof(entry) && (size_t)n<=65536-g_startup_bytes){size_t wrote=fwrite(entry,1,(size_t)n,g_startup_fp);g_startup_bytes+=wrote;fflush(g_startup_fp);if(wrote!=(size_t)n)g_startup_disabled=1;}
+            else g_startup_disabled=1;
+            if(g_startup_disabled){fclose(g_startup_fp);g_startup_fp=NULL;}
+        }
     }
     pthread_mutex_unlock(&g_log_mutex);
     errno=saved_errno;
@@ -207,7 +218,7 @@ static void save_info_snapshot(const void *info,const char *name,unsigned bit) {
     pthread_mutex_lock(&g_info_snapshot_lock);
     if(!(g_info_saved & bit)) {
         char path[160],pending[176];
-        snprintf(path,sizeof(path),"/data/lge/smartlink/carplay/map-v31-%s.plist",name);
+        snprintf(path,sizeof(path),"/data/lge/smartlink/carplay/map-v33-%s.plist",name);
         snprintf(pending,sizeof(pending),"%s.pending",path);
         int32_t result=s_CFPropertyListWriteToFilePath(info,"binary1",pending);
         if(result==0 && rename(pending,path)==0)g_info_saved|=bit;
@@ -301,7 +312,7 @@ static void *array_clone(void *arr) {
 /* =============================================================================
  * ViewAreas e enabledFeatures (AltScreen Apple CarPlay Specification)
  * ============================================================================= */
-#include "layout-v31.h"
+#include "layout-v33.h"
 
 static int set_reference_enabled_features(void *dict, int enable_viewareas) {
     if (!dict || !s_CFArrayEnsureCreatedAndAppendCString || !s_CFDictionaryGetValue ||
@@ -442,8 +453,8 @@ static uint8_t g_pat_cc = 0;
 static uint8_t g_pmt_cc = 0;
 static uint8_t g_video_cc = 0;
 static int g_video_discontinuity=1;
-#include "transport-clock-v31.h"
-static transport_clock_v31 g_transport_clock;
+#include "transport-clock-v33.h"
+static transport_clock_v33 g_transport_clock;
 
 static uint8_t g_rtp_buf[RTP_PACKET_SIZE];
 static int g_rtp_ts_in_buf = 0;
@@ -454,7 +465,7 @@ static uint64_t g_sent_packets,g_send_errors;
 static int g_output_failed,g_wait_output_idr=1;
 static uint64_t g_total_bytes_sent = 0;
 
-#include "packet-pacer-v31.h"
+#include "packet-pacer-v33.h"
 
 static uint32_t ts_crc32(const uint8_t *data, size_t len) {
     uint32_t crc = 0xFFFFFFFF;
@@ -520,7 +531,7 @@ static void rtp_flush_buffer(int marker) {
 
     if(packet_pacer_wait(RTP_PACKET_SIZE)<0){
         g_output_failed=1;g_rtp_ts_in_buf=0;
-        log_msg("PACKET_PACE_ERR","Packet pacing clock/deadline failed; reference recovery required");return;
+        log_msg("PACKET_PACE_ERR","reason=%d elapsedUs=%llu picturePackets=%llu pictureBytes=%llu lastSleepRequestUs=%llu lastSleepActualUs=%llu fullWakeLateUs=%llu; V31-policy reference recovery",g_packet_pacer.failure,(unsigned long long)g_packet_pacer.elapsed_us,(unsigned long long)g_packet_pacer.au_packets,(unsigned long long)g_packet_pacer.au_bytes,(unsigned long long)g_packet_pacer.sleep_request_us,(unsigned long long)g_packet_pacer.sleep_actual_us,(unsigned long long)g_packet_pacer.full_late_us);return;
     }
     g_rtp_buf[0] = 0x80;
     g_rtp_buf[1] = 33; /* Matching factory profile: no per-frame RTP marker. */
@@ -830,9 +841,9 @@ static void parse_and_store_avcc(const uint8_t *avcc, size_t len) {
     log_msg("AVCC_META","profile=%u compatibility=%u level=%u annexbParameterSets=%s",avcc[1],avcc[2],avcc[3],codec_hex);
 }
 
-#include "frame-gate-v31.h"
+#include "frame-gate-v33.h"
 static void deferred_video_need_idr(void){g_wait_output_idr=1;g_video_discontinuity=1;}
-#include "deferred-video-v31.h"
+#include "deferred-video-v33.h"
 static int validate_h264_frame(const uint8_t *data,size_t len,size_t *nals,int *is_keyframe) {
     if (!data || !len || len > MAX_SCREEN_BODY || !g_sps_pps_len) return -1;
     /* Validate the entire access unit before emitting anything. In particular,
@@ -851,7 +862,7 @@ static int validate_h264_frame(const uint8_t *data,size_t len,size_t *nals,int *
     return 0;
 }
 #define PRIVATE_CAPTURE_ENABLED 0
-#include "capture-v31.h"
+#include "capture-v33.h"
 
 static int emit_h264_frame(const uint8_t *data,size_t len,uint64_t timestamp) {
     size_t nals;int is_keyframe;
@@ -863,7 +874,7 @@ static int emit_h264_frame(const uint8_t *data,size_t len,uint64_t timestamp) {
     uint64_t pts_90k,pcr_90k;
     if(transport_picture_time(&g_transport_clock,timestamp,&pts_90k,&pcr_90k)<0){
         g_wait_output_idr=1;g_video_discontinuity=1;
-        log_msg("TRANSPORT_RESYNC","Picture timing invalid/late; awaiting a fresh IDR");return -1;
+        log_msg("TRANSPORT_RESYNC","reason=%d latenessUs=%llu; V31-policy fresh IDR required",g_transport_clock.failure,(unsigned long long)g_transport_clock.lateness_us);return -1;
     }
 #if !defined(ALTSCREEN_TEST) || defined(ALTSCREEN_TEST_WITH_GATE)
     if(frame_gate_at(g_frame_directory,is_keyframe,1)!=0)return -1;
@@ -904,6 +915,7 @@ static int emit_h264_frame(const uint8_t *data,size_t len,uint64_t timestamp) {
     }
 
     if(packet_pacer_begin()<0){free(annexb_frame);g_wait_output_idr=1;return -1;}
+    g_packet_pacer.au_bytes=annexb_pos;
     static int s_pat_counter = 0;
     if (is_keyframe || (++s_pat_counter % 30 == 0)) {
         emit_pat_packet();
@@ -979,7 +991,7 @@ static int receiver_active(void) {
     return active;
 }
 
-#include "aux-refresh-v31.h"
+#include "aux-refresh-v33.h"
 
 /* MU0841's factory screen receiver reads a 64-bit timestamp at header offset 8
  * and passes it to its NTP time synchronizer. Preserve those relative intervals
@@ -1752,7 +1764,7 @@ void ScreenStreamSetWidthHeight(void *inStream, uint32_t inWidth, uint32_t inHei
 __attribute__((constructor))
 static void altscreen_init(void) {
     log_msg("INIT", "=================================================");
-    log_msg("INIT", "altscreen_handler.so MU0841 v31 (paced datagrams; 30fps auxiliary request; periodic IDRs retained) ativo no PID: %d", getpid());
+    log_msg("INIT", "altscreen_handler.so MU0841 v33 (paced datagrams; 30fps auxiliary request; periodic IDRs retained) ativo no PID: %d", getpid());
     log_msg("INIT", "Display 0: Cinemo 100%% nativo | Display 1: Type 111 (1280x480) -> RTP [ff14::2:4]:42800 (PID 17, eth0.5)");
     log_msg("INIT", "=================================================");
     init_cf_symbols();
@@ -1771,6 +1783,7 @@ static void altscreen_cleanup(void) {
     }
     pthread_mutex_lock(&g_log_mutex);
     g_log_closed=1;
+    if(g_startup_fp){fclose(g_startup_fp);g_startup_fp=NULL;}
     if (g_kmsg_fd >= 0) {
         close(g_kmsg_fd);
         g_kmsg_fd = -1;

@@ -1,0 +1,36 @@
+#!/bin/sh
+# Matched V31 -> stock -> V33 transaction. Each phase verifies exact originals.
+umask 077
+R='@ROOT@'
+USB=''
+for path in "$R/tmp/USB/PORT1/PART1" "$R/tmp/USB/PORT2/PART1";do
+ if [ -f "$path/ALTSCREEN_MANAGED_INSTALL.txt" ] && [ ! -L "$path/ALTSCREEN_MANAGED_INSTALL.txt" ];then [ -z "$USB" ] || exit 0;USB=$path;fi
+done
+[ -n "$USB" ] && [ ! -L "$USB/managed-v33-upgrade.txt" ] || exit 0
+matches(){ [ -f "$1" ] && [ ! -L "$1" ] || return 1;v=$(sha256sum "$1") || return 1;[ "${v%% *}" = "$2" ]; }
+run(){
+ [ "$(id -u)" = 0 ] || return 1
+ [ ! -e "$USB/ALTSCREEN_MANAGED_RESTORE.txt" ] && [ ! -e "$USB/ALTSCREEN_TEST_ONCE.txt" ] || { echo 'ABORT: mixed USB modes';return 1; }
+ matches "$R/etc/os-release" '@OS_SHA@' || { echo 'ABORT: firmware mismatch';return 1; }
+ while IFS='|' read -r name hash;do
+  [ -n "$name" ] || continue
+  matches "$USB/$name" "$hash" || { echo "ABORT: payload changed: $name";return 1; }
+ done <<'EOF_UPGRADE_PAYLOAD'
+@PAYLOAD_CHECKS@
+EOF_UPGRADE_PAYLOAD
+ BASE="$R/lge/app_rw/smartlink/carplay"
+ if [ -e "$BASE/.moi3-altscreen-managed-v31" ] || [ -L "$BASE/.moi3-altscreen-managed-v31" ];then
+  echo 'V31 FOUND: executing matched stock-return phase before V33 install'
+  /bin/sh "$USB/payload/restore-v31-for-upgrade.sh"
+  matches "$BASE/carplay.sh" '@STARTUP_SHA@' && matches "$BASE/carplay" '@CARPLAY_SHA@' || { echo 'ABORT: V31 stock return did not complete';return 1; }
+  [ ! -e "$BASE/.moi3-altscreen-managed-v31" ] && ! systemctl is-active --quiet moi3-altscreen-managed-v31.service || { echo 'ABORT: old cleanup incomplete';return 1; }
+  echo 'V31 STOCK RETURN VERIFIED: originals restored; backups retained'
+ fi
+ matches "$BASE/carplay.sh" '@STARTUP_SHA@' && matches "$BASE/carplay" '@CARPLAY_SHA@' || { echo 'ABORT: unrecognized existing installation';return 1; }
+ /bin/sh "$USB/payload/managed-install.sh"
+ matches "$BASE/carplay.sh" '@BOOT_SHA@' && [ -f "$BASE/.moi3-altscreen-managed-v33/ENABLED" ] && [ "$(cat "$BASE/.moi3-altscreen-managed-v33/ENABLED")" = MOI3_MANAGED_V33 ] || { echo 'ABORT: V33 not armed; review setup report';return 1; }
+ echo 'V33 INSTALL VERIFIED: complete updater and return to normal mode'
+}
+if run > "$USB/managed-v33-upgrade.txt" 2>&1;then echo 'OPERATION COMPLETE' >> "$USB/managed-v33-upgrade.txt";else echo 'OPERATION FAILED/PENDING: preserve reports; do not blindly repeat' >> "$USB/managed-v33-upgrade.txt";fi
+sync
+exit 0
