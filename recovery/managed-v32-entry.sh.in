@@ -82,6 +82,7 @@ EOF_REMOVE
   echo 'Complete updater/Resume and normal reboot, then verify stock map/CarPlay. No AltScreen autostart remains.'
   sync;return 0
  fi
+ matches "$R/lge/app_rw/lib64/libiAP2AppFramework-3.0.so" '@GUIDANCE_FRAMEWORK_SHA@' || { echo 'ABORT: route-guidance ABI baseline mismatch';return 1; }
  matches "$STARTUP" '@STARTUP_SHA@' && matches "$TARGET" '@CARPLAY_SHA@' || { echo 'ABORT: start from stock after a normal reboot';return 1; }
  for spec in "file-guard|@GUARD_SHA@" "carplay-managed|@PATCH_SHA@" "altscreen_handler.so|@HANDLER_SHA@" "managed-controller.sh|@CONTROLLER_SHA@" "managed-boot.sh|@BOOT_SHA@" "factory-carplay.sh|@STARTUP_SHA@" "factory-carplay|@CARPLAY_SHA@";do
   name=${spec%%|*};hash=${spec#*|};matches "$USB/payload/$name" "$hash" || { echo "ABORT: payload changed: $name";return 1; }

@@ -13,10 +13,10 @@ for scenario in scenarios:
   r=Path(tmp);base=r/'lge/app_rw/smartlink/carplay';base.mkdir(parents=True);data=r/'data/lge/smartlink/carplay';data.mkdir(parents=True);(r/'run').mkdir();(r/'etc').mkdir();(r/'etc/os-release').write_text('fixture os')
   (base/'carplay.sh').write_text('#!/bin/sh\nexit 0\n');(base/'carplay').write_text('factory executable');(base/'carplay.sh').chmod(0o755);(base/'carplay').chmod(0o755)
   os.setxattr(base/'carplay.sh','user.factory',b'startup');os.setxattr(base/'carplay','user.factory',b'executable');stock_script=(base/'carplay.sh').read_bytes();stock_binary=(base/'carplay').read_bytes();stock_meta=metadata(base/'carplay.sh');binary_meta=metadata(base/'carplay')
-  lib=r/'lge/app_rw/lib64';lib.mkdir(parents=True);(lib/'libAirPlay.so').write_text('factory library reference')
+  lib=r/'lge/app_rw/lib64';lib.mkdir(parents=True);(lib/'libAirPlay.so').write_text('factory library reference');(lib/'libiAP2AppFramework-3.0.so').write_text('guidance framework')
   usb=r/'tmp/USB/PORT1/PART1';payload=usb/'payload';payload.mkdir(parents=True);(usb/'ALTSCREEN_MANAGED_INSTALL.txt').write_text('INSTALL');shutil.copyfile(guard,payload/'file-guard');(payload/'file-guard').chmod(0o755)
   (payload/'carplay-managed').write_text('managed copy');(payload/'altscreen_handler.so').write_text('handler');shutil.copyfile(base/'carplay.sh',payload/'factory-carplay.sh');shutil.copyfile(base/'carplay',payload/'factory-carplay')
-  values={'ROOT':str(r),'MODE':'install','OS_SHA':digest(r/'etc/os-release'),'STARTUP_SHA':digest(base/'carplay.sh'),'CARPLAY_SHA':digest(base/'carplay'),'GUARD_SHA':digest(guard),'PATCH_SHA':digest(payload/'carplay-managed'),'HANDLER_SHA':digest(payload/'altscreen_handler.so')}
+  values={'GUIDANCE_FRAMEWORK_SHA':digest(lib/'libiAP2AppFramework-3.0.so'),'ROOT':str(r),'MODE':'install','OS_SHA':digest(r/'etc/os-release'),'STARTUP_SHA':digest(base/'carplay.sh'),'CARPLAY_SHA':digest(base/'carplay'),'GUARD_SHA':digest(guard),'PATCH_SHA':digest(payload/'carplay-managed'),'HANDLER_SHA':digest(payload/'altscreen_handler.so')}
   (payload/'managed-controller.sh').write_text(render((templates/'managed-v32-controller.sh.in').read_text(),values));values['CONTROLLER_SHA']=digest(payload/'managed-controller.sh')
   (payload/'managed-boot.sh').write_text(render((templates/'managed-v32-boot.sh.in').read_text(),values));values['BOOT_SHA']=digest(payload/'managed-boot.sh')
   stage=base/'.moi3-altscreen-managed-v32';ram=r/'run/moi3-altscreen-map-v32'

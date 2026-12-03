@@ -29,6 +29,8 @@ jobs:
           /tmp/guidance
       - name: Production lifecycle compilation
         run: gcc -O2 -shared -fPIC deploy-usb/payload/altscreen_handler.c -ldl -pthread -o /tmp/production.so
+      - name: Guidance interception through the real ELF loader
+        run: python3 tests/test-guidance-loader.py /tmp/production.so
       - name: Full handler and crypto regressions
         run: |
           gcc -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer tests/test-handler.c -ldl -pthread -o /tmp/handler
@@ -78,3 +80,14 @@ jobs:
         run: |
           gcc -O2 -Wall -Wextra -Werror -DFILE_GUARD_TEST recovery/file-guard-v32.c -o /tmp/guard
           sudo unshare --mount --net --propagation private python3 tests/test-managed-install.py /tmp/guard recovery
+
+  managed-upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Matched V31-to-V32 upgrade, real mounts and failure matrix
+        run: |
+          gcc -O2 -Wall -Wextra -Werror -DFILE_GUARD_TEST recovery/file-guard-v31.c -o /tmp/guard31
+          gcc -O2 -Wall -Wextra -Werror -DFILE_GUARD_TEST recovery/file-guard-v32.c -o /tmp/guard32
+          sudo unshare --mount --net --propagation private python3 tests/test-managed-upgrade.py /tmp/guard31 /tmp/guard32 recovery
