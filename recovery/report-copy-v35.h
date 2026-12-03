@@ -22,7 +22,8 @@ static int report_copy(const char *source,const char *dest){
  if(ok && fsync(out))ok=0;
  close(in);close(out);
  if(ok && rename(pending,dest))ok=0;
- if(ok && fsync(parent))ok=0;
+ /* Flush this USB filesystem, including FAT allocation and directory updates.
+  * Directory fsync semantics vary on the unit's older FAT driver. */
  if(ok && syncfs(parent))ok=0;
  if(!ok)unlink(pending);
  close(parent);return ok?0:1;

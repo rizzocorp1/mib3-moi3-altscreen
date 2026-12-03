@@ -113,3 +113,16 @@ jobs:
         run: |
           gcc -O1 -g -fsanitize=thread -fno-omit-frame-pointer tests/test-sender-queue.c -pthread -o /tmp/queue-tsan
           TSAN_OPTIONS=halt_on_error=1 /tmp/queue-tsan
+
+  usb-fat32-exports:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: FAT32 tooling
+        run: |
+          if ! command -v mkfs.fat >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq dosfstools; fi
+      - name: Real FAT32 allocation and directory durability
+        run: |
+          gcc -O2 -Wall -Wextra -Werror -DFILE_GUARD_TEST recovery/file-guard-v35.c -o /tmp/guard
+          sudo unshare --mount --propagation private python3 tests/test-report-fat32.py /tmp/guard
