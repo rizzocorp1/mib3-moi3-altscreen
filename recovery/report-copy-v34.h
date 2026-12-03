@@ -15,7 +15,8 @@ static int report_copy(const char *source,const char *dest){
   ssize_t got=read(in,buffer,n);if(got<=0){ok=0;break;}
   for(ssize_t i=0;i<got;i++)if(buffer[i])nonzero=1;
   ssize_t done=0;while(done<got){ssize_t wrote=write(out,buffer+done,(size_t)(got-done));if(wrote<=0){ok=0;break;}done+=wrote;}
-  if(!ok)break;left-=got;
+  if(!ok)break;
+  left-=got;
  }
  if(!nonzero)ok=0;
  if(ok && fsync(out))ok=0;

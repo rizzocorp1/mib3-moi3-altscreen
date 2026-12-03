@@ -38,6 +38,6 @@ int main(void){
  assert(emit_h264_frame(idr,sizeof(idr),1133333)==0 && g_total_frames_sent==muxed+1 && !g_wait_output_idr);
  puts("PASS: forced scheduler stall bounds partial output, reports failure, withholds dependent pictures and recovers on IDR");
  fake_us+=1000000;packet_pacer_reset();assert(packet_pacer_begin()==0);uint64_t start=fake_us;for(unsigned i=0;i<17;i++)assert(packet_pacer_wait(1140)==0);assert(fake_us-start==3648);
- fake_us-=2000;assert(packet_pacer_wait(1140)==-1);free(frame);g_rtp_sock=-1;
+ fake_us=g_packet_pacer.au_start_us-1;assert(packet_pacer_wait(1140)==-1);free(frame);g_rtp_sock=-1;
  puts("PASS: idle does not accumulate catch-up burst credit; backwards clock fails closed");return 0;
 }
