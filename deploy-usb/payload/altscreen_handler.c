@@ -63,13 +63,17 @@
 #include <pthread.h>
 #include <errno.h>
 #include <poll.h>
+#include <stdatomic.h>
+#if !defined(ALTSCREEN_TEST) || defined(ALTSCREEN_TEST_ASYNC)
+#define ALTSCREEN_ASYNC_OUTPUT 1
+#endif
 
-#include "output-health-v34.h"
+#include "output-health-v35.h"
 static output_health g_output_health;
 
-#define LOG_FILE_DATA       "/data/lge/smartlink/carplay/carplay-handler-v34.log"
-#define LOG_FILE_APPRW      "/lge/app_rw/smartlink/carplay/carplay-handler-v34.log"
-#define LOG_FILE_FALLBACK   "/tmp/carplay-handler-v34.log"
+#define LOG_FILE_DATA       "/data/lge/smartlink/carplay/carplay-handler-v35.log"
+#define LOG_FILE_APPRW      "/lge/app_rw/smartlink/carplay/carplay-handler-v35.log"
+#define LOG_FILE_FALLBACK   "/tmp/carplay-handler-v35.log"
 
 static FILE *g_log_fp = NULL;
 static int g_log_closed;
@@ -124,7 +128,7 @@ static void log_msg(const char *tag, const char *fmt, ...) {
      * Append at most64KiB for this installed version; no video or route payload. */
     int startup_tag=!strcmp(tag,"INIT") || !strcmp(tag,"GUIDANCE") || !strcmp(tag,"AVCC_META") || !strcmp(tag,"HANDOFF") || !strcmp(tag,"LAYOUT") || !strcmp(tag,"CRYPTO") || !strcmp(tag,"H264_META") || !strcmp(tag,"CONFIG_CHANGE");
     if(startup_tag && !g_startup_disabled){
-        if(!g_startup_fp){g_startup_fp=fopen("/data/lge/smartlink/carplay/carplay-startup-v34.log","a");if(g_startup_fp){long pos=ftell(g_startup_fp);if(pos<0 || pos>=65536){fclose(g_startup_fp);g_startup_fp=NULL;g_startup_disabled=1;}else g_startup_bytes=(size_t)pos;}else g_startup_disabled=1;}
+        if(!g_startup_fp){g_startup_fp=fopen("/data/lge/smartlink/carplay/carplay-startup-v35.log","a");if(g_startup_fp){long pos=ftell(g_startup_fp);if(pos<0 || pos>=65536){fclose(g_startup_fp);g_startup_fp=NULL;g_startup_disabled=1;}else g_startup_bytes=(size_t)pos;}else g_startup_disabled=1;}
         if(g_startup_fp){char entry[1200];int n=snprintf(entry,sizeof(entry),"[%s] [monoMs=%llu] [%s] %s\n",wall,(unsigned long long)mono_ms,tag,buffer);
             if(n>0 && (size_t)n<sizeof(entry) && (size_t)n<=65536-g_startup_bytes){size_t wrote=fwrite(entry,1,(size_t)n,g_startup_fp);g_startup_bytes+=wrote;fflush(g_startup_fp);if(wrote!=(size_t)n)g_startup_disabled=1;}
             else g_startup_disabled=1;
@@ -221,7 +225,7 @@ static void save_info_snapshot(const void *info,const char *name,unsigned bit) {
     pthread_mutex_lock(&g_info_snapshot_lock);
     if(!(g_info_saved & bit)) {
         char path[160],pending[176];
-        snprintf(path,sizeof(path),"/data/lge/smartlink/carplay/map-v34-%s.plist",name);
+        snprintf(path,sizeof(path),"/data/lge/smartlink/carplay/map-v35-%s.plist",name);
         snprintf(pending,sizeof(pending),"%s.pending",path);
         int32_t result=s_CFPropertyListWriteToFilePath(info,"binary1",pending);
         if(result==0 && rename(pending,path)==0)g_info_saved|=bit;
@@ -315,7 +319,7 @@ static void *array_clone(void *arr) {
 /* =============================================================================
  * ViewAreas e enabledFeatures (AltScreen Apple CarPlay Specification)
  * ============================================================================= */
-#include "layout-v34.h"
+#include "layout-v35.h"
 
 static int set_reference_enabled_features(void *dict, int enable_viewareas) {
     if (!dict || !s_CFArrayEnsureCreatedAndAppendCString || !s_CFDictionaryGetValue ||
@@ -456,19 +460,19 @@ static uint8_t g_pat_cc = 0;
 static uint8_t g_pmt_cc = 0;
 static uint8_t g_video_cc = 0;
 static int g_video_discontinuity=1;
-#include "transport-clock-v34.h"
-static transport_clock_v34 g_transport_clock;
+#include "transport-clock-v35.h"
+static transport_clock_v35 g_transport_clock;
 
 static uint8_t g_rtp_buf[RTP_PACKET_SIZE];
 static int g_rtp_ts_in_buf = 0;
 
 static uint64_t g_total_frames_sent = 0;
-static uint64_t g_received_frames,g_authenticated_frames,g_invalid_frames,g_idr_frames,g_aud_frames;
+static _Atomic uint64_t g_received_frames,g_authenticated_frames,g_invalid_frames,g_idr_frames,g_aud_frames;
 static uint64_t g_sent_packets,g_send_errors;
 static int g_output_failed,g_wait_output_idr=1;
 static uint64_t g_total_bytes_sent = 0;
 
-#include "packet-pacer-v34.h"
+#include "packet-pacer-v35.h"
 
 static uint32_t ts_crc32(const uint8_t *data, size_t len) {
     uint32_t crc = 0xFFFFFFFF;
@@ -848,9 +852,9 @@ static void parse_and_store_avcc(const uint8_t *avcc, size_t len) {
     log_msg("AVCC_META","profile=%u compatibility=%u level=%u annexbParameterSets=%s",avcc[1],avcc[2],avcc[3],codec_hex);
 }
 
-#include "frame-gate-v34.h"
+#include "frame-gate-v35.h"
 static void deferred_video_need_idr(void){g_wait_output_idr=1;g_video_discontinuity=1;}
-#include "deferred-video-v34.h"
+#include "deferred-video-v35.h"
 static int validate_h264_frame(const uint8_t *data,size_t len,size_t *nals,int *is_keyframe) {
     if (!data || !len || len > MAX_SCREEN_BODY || !g_sps_pps_len) return -1;
     /* Validate the entire access unit before emitting anything. In particular,
@@ -869,7 +873,7 @@ static int validate_h264_frame(const uint8_t *data,size_t len,size_t *nals,int *
     return 0;
 }
 #define PRIVATE_CAPTURE_ENABLED 0
-#include "capture-v34.h"
+#include "capture-v35.h"
 
 static int emit_h264_frame(const uint8_t *data,size_t len,uint64_t timestamp) {
     size_t nals;int is_keyframe;
@@ -984,11 +988,41 @@ static int process_h264_frame(const uint8_t *data,size_t len,uint64_t timestamp)
     if(g_authenticated_frames<=3 || idr || g_authenticated_frames%300==0)
         log_msg("H264_META","accessUnitBytes=%zu nalCount=%zu nalTypeMask=0x%x idr=%d aud=%d",len,nals,nal_mask,idr,(nal_mask&(1u<<9))!=0);
 #if !defined(ALTSCREEN_TEST) || defined(ALTSCREEN_TEST_WITH_GATE)
+    #ifdef ALTSCREEN_ASYNC_OUTPUT
+    return deferred_video_submit(g_frame_directory,data,len,timestamp,idr,1,emit_h264_frame);
+#else
     return deferred_video_submit(g_frame_directory,data,len,timestamp,idr,g_alt_chacha_valid,emit_h264_frame);
+#endif
 #else
     return emit_h264_frame(data,len,timestamp);
 #endif
 }
+
+#ifdef ALTSCREEN_ASYNC_OUTPUT
+#include "sender-queue-v35.h"
+static void sender_config(const uint8_t *body,size_t size){
+    uint8_t old[sizeof(g_sps_pps_buf)];size_t old_len=g_sps_pps_len;unsigned width=g_nal_length_bytes;
+    memcpy(old,g_sps_pps_buf,old_len);parse_and_store_avcc(body,size);
+    if(old_len!=g_sps_pps_len || width!=g_nal_length_bytes || memcmp(old,g_sps_pps_buf,old_len)){
+        deferred_video_clear();g_wait_output_idr=1;g_video_discontinuity=1;
+    }
+}
+static void sender_reset(void){deferred_video_clear();g_wait_output_idr=1;g_video_discontinuity=1;transport_picture_reset(&g_transport_clock);}
+static uint64_t g_sender_last_report;
+static void sender_idle(void){
+#if !defined(ALTSCREEN_TEST) || defined(ALTSCREEN_TEST_WITH_GATE)
+    release_cluster_output_if_unleased(g_frame_directory);
+    if(deferred_video_flush(g_frame_directory,emit_h264_frame)<0)log_msg("HANDOFF","Queued startup GOP could not be released");
+#endif
+    uint64_t now=stream_queue_now();
+    if(now && (!g_sender_last_report || now-g_sender_last_report>=1000000)){
+        StreamQueueStats q;stream_queue_stats(&q);g_sender_last_report=now;
+        log_msg("SENDER_QUEUE","accepted=%llu completed=%llu dropped=%llu overflows=%llu stale=%llu resets=%llu failures=%llu liveBytes=%zu liveItems=%zu maxBytes=%llu maxItems=%llu maxAgeUs=%llu",
+            (unsigned long long)q.accepted,(unsigned long long)q.completed,(unsigned long long)q.dropped,(unsigned long long)q.overflows,(unsigned long long)q.stale,(unsigned long long)q.resets,(unsigned long long)q.failures,q.live_bytes,q.live_items,(unsigned long long)q.max_bytes,(unsigned long long)q.max_items,(unsigned long long)q.max_age_us);
+    }
+}
+static int sender_start(void){memset(&g_output_health,0,sizeof(g_output_health));g_sender_last_report=0;return stream_queue_start((StreamCallbacks){sender_config,process_h264_frame,sender_reset,sender_idle});}
+#endif
 
 /* =============================================================================
  * Servidor Receptor TCP Stream 111
@@ -1008,7 +1042,7 @@ static int receiver_active(void) {
     return active;
 }
 
-#include "aux-refresh-v34.h"
+#include "aux-refresh-v35.h"
 
 /* MU0841's factory screen receiver reads a 64-bit timestamp at header offset 8
  * and passes it to its NTP time synchronizer. Preserve those relative intervals
@@ -1069,13 +1103,13 @@ static int read_exact(int fd, void *buf, size_t len) {
     size_t total = 0;
     uint8_t *p = (uint8_t *)buf;
     while (total < len && receiver_active()) {
-#if !defined(ALTSCREEN_TEST) || defined(ALTSCREEN_TEST_WITH_GATE)
+#if !defined(ALTSCREEN_ASYNC_OUTPUT) && (!defined(ALTSCREEN_TEST) || defined(ALTSCREEN_TEST_WITH_GATE))
         release_cluster_output_if_unleased(g_frame_directory);
 #endif
 #if !defined(ALTSCREEN_TEST) || defined(ALTSCREEN_TEST_WITH_REFRESH)
         aux_refresh_tick();
 #endif
-#if !defined(ALTSCREEN_TEST) || defined(ALTSCREEN_TEST_WITH_GATE)
+#if !defined(ALTSCREEN_ASYNC_OUTPUT) && (!defined(ALTSCREEN_TEST) || defined(ALTSCREEN_TEST_WITH_GATE))
         if(deferred_video_flush(g_frame_directory,emit_h264_frame)<0)
             log_msg("HANDOFF","Pending authenticated video could not be released");
 #endif
@@ -1115,6 +1149,10 @@ static void *alt_receiver_thread(void *arg) {
     pthread_mutex_unlock(&g_crypto_lock);
     log_msg("RECV111", ">>> IPHONE CONECTADO NO STREAM 111 (TCP fd=%d)! Recebendo quadros H.264...", c);
 
+#ifdef ALTSCREEN_ASYNC_OUTPUT
+    if(sender_start()<0){log_msg("SENDER_ERR","Independent sender could not start; receiver closed");goto receiver_done;}
+    log_msg("SENDER","Independent worker active; queue8MiB/128items, prefill60ms, stale250ms, original four-packet pacing");
+#endif
     while (receiver_active()) {
         AirPlayScreenHeaderCompat h;
         uint8_t *body = NULL;
@@ -1144,12 +1182,16 @@ static void *alt_receiver_thread(void *arg) {
             case K_SCREEN_VIDEO_CONFIG:
                 if (body && h.bodySize > 0) {
                     log_msg("RECV111", "VideoConfig recebido: bodySize=%u bytes", h.bodySize);
+#ifdef ALTSCREEN_ASYNC_OUTPUT
+                    if(stream_queue_submit(&body,h.bodySize,0,1)<0)log_msg("CONFIG_ERR","Queued decoder configuration rejected");
+#else
                     uint8_t old[sizeof(g_sps_pps_buf)];size_t old_len=g_sps_pps_len;unsigned old_width=g_nal_length_bytes;
                     memcpy(old,g_sps_pps_buf,old_len);
                     parse_and_store_avcc(body, h.bodySize);
                     if(old_len!=g_sps_pps_len || old_width!=g_nal_length_bytes || memcmp(old,g_sps_pps_buf,old_len)){
                         deferred_video_clear();g_wait_output_idr=1;g_video_discontinuity=1;
                     }
+#endif
                 }
                 break;
 
@@ -1166,8 +1208,13 @@ static void *alt_receiver_thread(void *arg) {
                     if (decrypt_ok) {
                         g_authenticated_frames++;
                         if(g_authenticated_frames<=3)log_msg("CRYPTO","Authenticated video access unit: bytes=%zu",plaintext_size);
+#ifdef ALTSCREEN_ASYNC_OUTPUT
+                        if(stream_queue_submit(&body,plaintext_size,screen_timestamp_us(&h),0)<0)
+                            log_msg("QUEUE_ERR","Validated frame could not be queued; output sequence reset");
+#else
                         if(process_h264_frame(body,plaintext_size,screen_timestamp_us(&h))<0 && !frame_gate_revoked_at(g_frame_directory))
                             log_msg("VIDEO_ERR","Authenticated access unit was not accepted by output pipeline");
+#endif
                     }
                     else {
                         log_msg("CRYPTO", "Frame rejected: security state, decryption or authentication failed; closing receiver");
@@ -1189,6 +1236,9 @@ static void *alt_receiver_thread(void *arg) {
     }
 
 receiver_done:
+#ifdef ALTSCREEN_ASYNC_OUTPUT
+    stream_queue_stop(); /* Join sender BEFORE releasing its port or resetting decoder/crypto state. */
+#endif
     if(PRIVATE_CAPTURE_ENABLED)capture_finish();
     pthread_mutex_lock(&g_crypto_lock);
     unsigned refresh_attempts=g_aux_attempts,refresh_results=g_aux_results,refresh_errors=g_aux_errors;
@@ -1781,7 +1831,7 @@ void ScreenStreamSetWidthHeight(void *inStream, uint32_t inWidth, uint32_t inHei
 __attribute__((constructor))
 static void altscreen_init(void) {
     log_msg("INIT", "=================================================");
-    log_msg("INIT", "altscreen_handler.so MU0841 v34 (paced datagrams; 30fps auxiliary request; periodic IDRs retained) ativo no PID: %d", getpid());
+    log_msg("INIT", "altscreen_handler.so MU0841 v35 (paced datagrams; 30fps auxiliary request; periodic IDRs retained) ativo no PID: %d", getpid());
     log_msg("INIT", "Display 0: Cinemo 100%% nativo | Display 1: Type 111 (1280x480) -> RTP [ff14::2:4]:42800 (PID 17, eth0.5)");
     log_msg("INIT", "=================================================");
     init_cf_symbols();

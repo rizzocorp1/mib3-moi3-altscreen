@@ -27,17 +27,17 @@ int main(void){
  frame[0]=len>>24;frame[1]=len>>16;frame[2]=len>>8;frame[3]=len;frame[4]=0x41;
  assert(emit_h264_frame(frame,n,1033333)==0 && g_total_frames_sent==2 && !g_wait_output_idr);
  assert(sends>90 && sent_at[sends-1]-sent_at[0]>=20000 && sent_at[sends-1]-sent_at[0]<75000);
- unsigned burst=1,max=1;for(unsigned i=1;i<sends;i++){if(sent_at[i]==sent_at[i-1])burst++;else {assert(sent_at[i]-sent_at[i-1]>=3648);burst=1;}if(burst>max)max=burst;}assert(max<=16);
+ unsigned burst=1,max=1;for(unsigned i=1;i<sends;i++){if(sent_at[i]==sent_at[i-1])burst++;else {assert(sent_at[i]-sent_at[i-1]>=912);burst=1;}if(burst>max)max=burst;}assert(max<=4);
  uint8_t pes[120000];size_t size=0;
  for(size_t i=0;i<wire_n;i+=188){uint8_t *t=wire+i;if((((t[1]&31)<<8)|t[2])!=17)continue;unsigned mode=(t[3]>>4)&3;size_t o=4;if(mode==3)o+=1+t[4];assert(o<=188);memcpy(pes+size,t+o,188-o);size+=188-o;}
  assert(size==n+14 && !memcmp(pes+14,"\0\0\0\1",4) && !memcmp(pes+18,frame+4,n-4));
  printf("PASS: 112371-byte dependent picture preserved byte-for-byte; %u datagrams spread over %llu us, max batch=%u\n",sends,(unsigned long long)(sent_at[sends-1]-sent_at[0]),max);
  unsigned before=sends;uint64_t muxed=g_total_frames_sent;sleep_extra=100000;
- assert(emit_h264_frame(frame,n,1066666)==-1 && g_wait_output_idr && g_total_frames_sent==muxed && sends-before<=16);
+ assert(emit_h264_frame(frame,n,1066666)==-1 && g_wait_output_idr && g_total_frames_sent==muxed && sends-before<=4);
  assert(emit_h264_frame(frame,n,1099999)==0 && g_total_frames_sent==muxed);
  assert(emit_h264_frame(idr,sizeof(idr),1133333)==0 && g_total_frames_sent==muxed+1 && !g_wait_output_idr);
  puts("PASS: forced scheduler stall bounds partial output, reports failure, withholds dependent pictures and recovers on IDR");
- fake_us+=1000000;packet_pacer_reset();assert(packet_pacer_begin()==0);uint64_t start=fake_us;for(unsigned i=0;i<17;i++)assert(packet_pacer_wait(1140)==0);assert(fake_us-start==3648);
+ fake_us+=1000000;packet_pacer_reset();assert(packet_pacer_begin()==0);uint64_t start=fake_us;for(unsigned i=0;i<8;i++)assert(packet_pacer_wait(1140)==0);assert(fake_us-start==912);
  fake_us=g_packet_pacer.au_start_us-1;assert(packet_pacer_wait(1140)==-1);free(frame);g_rtp_sock=-1;
  puts("PASS: idle does not accumulate catch-up burst credit; backwards clock fails closed");return 0;
 }

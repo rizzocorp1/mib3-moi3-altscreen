@@ -1,6 +1,6 @@
 #include <assert.h>
 #include <stdio.h>
-#include "../deploy-usb/payload/output-health-v34.h"
+#include "../deploy-usb/payload/output-health-v35.h"
 int main(void){
  output_health h={0};output_health_window w;
  output_health_begin(&h,1000000,67454,0,1100000);

@@ -40,8 +40,8 @@ int main(void){
  packet_pacer_reset();extra_us=10000;sent=0;
  size_t size=67454;uint8_t *picture=malloc(size);assert(picture);memset(picture,0x55,size);
  uint32_t n=(uint32_t)size-4;picture[0]=n>>24;picture[1]=n>>16;picture[2]=n>>8;picture[3]=n;picture[4]=0x41;
- assert(emit_h264_frame(picture,size,1033333)==0);
- assert(g_total_frames_sent==2 && !g_wait_output_idr && g_packet_pacer.aborts==0 && sent>=60);
- printf("PASS: production V34 completes %zu-byte dependent picture, %u datagrams, no recovery or reference loss\n",size,sent);
+ assert(emit_h264_frame(picture,size,1033333)==-1);
+ assert(g_total_frames_sent==1 && g_wait_output_idr && g_packet_pacer.aborts==1 && sent<60);
+ printf("PASS: V35 preserves baseline recovery for pathological repeated sleeps; partial %zu-byte picture, %u datagrams\n",size,sent);
  free(picture);g_rtp_sock=-1;return 0;
 }

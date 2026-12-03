@@ -13,7 +13,7 @@ static uint64_t fake_ms=1000000;
 static int fake_clock(clockid_t id,struct timespec *t){(void)id;t->tv_sec=fake_ms/1000;t->tv_nsec=(fake_ms%1000)*1000000;return 0;}
 static void log_msg(const char *a,const char *b,...){(void)a;(void)b;}
 #define clock_gettime fake_clock
-#include "../deploy-usb/payload/frame-gate-v34.h"
+#include "../deploy-usb/payload/frame-gate-v35.h"
 static void pulse(const char *path,uint64_t deadline){FILE *f=fopen(path,"w");assert(f);fprintf(f,HANDOFF_TOKEN "%llu\n",(unsigned long long)deadline);fclose(f);}
 int main(void){
  char dir[]="/tmp/managed-lease-XXXXXX";assert(mkdtemp(dir));char lease[512],request[512],grant[512];snprintf(lease,sizeof(lease),"%s/lease",dir);g_handoff_lease_path=lease;
