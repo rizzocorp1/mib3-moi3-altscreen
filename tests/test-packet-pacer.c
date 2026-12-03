@@ -32,7 +32,7 @@ int main(void){
  for(size_t i=0;i<wire_n;i+=188){uint8_t *t=wire+i;if((((t[1]&31)<<8)|t[2])!=17)continue;unsigned mode=(t[3]>>4)&3;size_t o=4;if(mode==3)o+=1+t[4];assert(o<=188);memcpy(pes+size,t+o,188-o);size+=188-o;}
  assert(size==n+14 && !memcmp(pes+14,"\0\0\0\1",4) && !memcmp(pes+18,frame+4,n-4));
  printf("PASS: 112371-byte dependent picture preserved byte-for-byte; %u datagrams spread over %llu us, max batch=%u\n",sends,(unsigned long long)(sent_at[sends-1]-sent_at[0]),max);
- unsigned before=sends;uint64_t muxed=g_total_frames_sent;sleep_extra=100000;
+ unsigned before=sends;uint64_t muxed=g_total_frames_sent;sleep_extra=600000;
  assert(emit_h264_frame(frame,n,1066666)==-1 && g_wait_output_idr && g_total_frames_sent==muxed && sends-before<=4);
  assert(emit_h264_frame(frame,n,1099999)==0 && g_total_frames_sent==muxed);
  assert(emit_h264_frame(idr,sizeof(idr),1133333)==0 && g_total_frames_sent==muxed+1 && !g_wait_output_idr);

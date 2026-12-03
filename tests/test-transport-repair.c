@@ -48,9 +48,9 @@ int main(void){
  FILE *f=fopen(grant,"w");assert(f);assert(fwrite(HANDOFF_TOKEN,1,sizeof(HANDOFF_TOKEN)-1,f)==sizeof(HANDOFF_TOKEN)-1);fclose(f);fixture_lease(dir);fake_us+=100000;
  assert(deferred_video_flush(dir,emit_h264_frame)==1);assert(seen==3&&g_total_frames_sent==3);assert(pts_seen[1]-pts_seen[0]>=2880 && pts_seen[1]-pts_seen[0]<=3060);assert(pts_seen[2]-pts_seen[1]>=2880 && pts_seen[2]-pts_seen[1]<=3060);assert(fake_us>=10233332);
  assert(send_us[1]-send_us[0]>=33333 && send_us[2]-send_us[1]>=33333);
- for(unsigned i=0;i<3;i++)assert(pts_seen[i]-pcr_seen[i]==9000);
- printf("PASS A1: buffered frames paced with source-spaced PTS=%llu,%llu,%llu with source-paced delivery and 100ms presentation lead\n",(unsigned long long)pts_seen[0],(unsigned long long)pts_seen[1],(unsigned long long)pts_seen[2]);unlink(grant);unlink(request);unlink(lease_path);rmdir(dir);
- reset();char stale[]="/tmp/v31-stale-XXXXXX";assert(mkdtemp(stale));g_handoff_started=0;
+ for(unsigned i=0;i<3;i++)assert(pts_seen[i]-pcr_seen[i]==18000);
+ printf("PASS A1: buffered frames paced with source-spaced PTS=%llu,%llu,%llu with source-paced delivery and 200ms presentation lead\n",(unsigned long long)pts_seen[0],(unsigned long long)pts_seen[1],(unsigned long long)pts_seen[2]);unlink(grant);unlink(request);unlink(lease_path);rmdir(dir);
+ reset();char stale[]="/tmp/v32-stale-XXXXXX";assert(mkdtemp(stale));g_handoff_started=0;
  assert(deferred_video_submit(stale,idr,sizeof(idr),1000000,1,1,emit_h264_frame)==0);
  snprintf(grant,sizeof(grant),"%s/" HANDOFF_GRANT_FILE,stale);snprintf(request,sizeof(request),"%s/" HANDOFF_REQUEST_FILE,stale);
  f=fopen(grant,"w");assert(f);fputs(HANDOFF_TOKEN,f);fclose(f);fixture_lease(stale);fake_us+=2000000;
@@ -69,7 +69,7 @@ int main(void){
  fail_send=0;assert(emit_h264_frame(idr,sizeof(idr),1066666)==0 && g_total_frames_sent==1 && !g_wait_output_idr);
  puts("PASS: dependent frames withheld after output hole; fresh IDR recovers");
  reset();uint64_t a,b;assert(transport_picture_time(&g_transport_clock,1000000,&a,&b)==0);
- fake_us+=500000;assert(transport_picture_time(&g_transport_clock,1033333,&a,&b)==-1);
+ fake_us+=600000;assert(transport_picture_time(&g_transport_clock,1033333,&a,&b)==-1);
  puts("PASS: excessive lateness requests reference recovery instead of catch-up burst");
  reset();uint8_t config[]={1,66,0,30,0xff,0xe1,0,2,0x67,0x42,1,0,2,0x68,0xce};
  parse_and_store_avcc(config,sizeof(config));g_wait_output_idr=0;g_handoff_started=1;
