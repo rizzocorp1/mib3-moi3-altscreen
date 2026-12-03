@@ -12,6 +12,7 @@ run(){
  [ "$(id -u)" = 0 ] || return 1
  [ ! -e "$USB/ALTSCREEN_MANAGED_RESTORE.txt" ] && [ ! -e "$USB/ALTSCREEN_TEST_ONCE.txt" ] || { echo 'ABORT: mixed USB modes';return 1; }
  matches "$R/etc/os-release" '@OS_SHA@' || { echo 'ABORT: firmware mismatch';return 1; }
+ matches "$R/lge/app_rw/lib64/libiAP2AppFramework-3.0.so" '@GUIDANCE_FRAMEWORK_SHA@' || { echo 'ABORT: guidance ABI mismatch; existing installation preserved';return 1; }
  while IFS='|' read -r name hash;do
   [ -n "$name" ] || continue
   matches "$USB/$name" "$hash" || { echo "ABORT: payload changed: $name";return 1; }

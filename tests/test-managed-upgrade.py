@@ -7,7 +7,7 @@ subprocess.run(['ip','link','set','lo','up'],check=True)
 guard31,guard32,templates=map(lambda x:Path(x).resolve(),sys.argv[1:4])
 def call(*a,**k):return subprocess.run(a,check=True,capture_output=True,text=True,**k)
 def meta(p):return (p.stat().st_uid,p.stat().st_gid,p.stat().st_mode&0o7777,{n:os.getxattr(p,n) for n in os.listxattr(p)})
-for scenario in ['success','corrupt-new-library','corrupt-prior-helper','unknown-startup','unknown-executable','missing-old-backup','new-stage-conflict']:
+for scenario in ['success','changed-guidance-framework','corrupt-new-library','corrupt-prior-helper','unknown-startup','unknown-executable','missing-old-backup','new-stage-conflict']:
  with tempfile.TemporaryDirectory() as tmp:
   root=Path(tmp);base=root/'lge/app_rw/smartlink/carplay';base.mkdir(parents=True);data=root/'data/lge/smartlink/carplay';data.mkdir(parents=True);(root/'run').mkdir();(root/'etc').mkdir();(root/'etc/os-release').write_text('fixture-os')
   (base/'carplay.sh').write_text('#!/bin/sh\nexit 0\n');(base/'carplay.sh').chmod(0o755);os.setxattr(base/'carplay.sh','user.original',b'factory-startup');(base/'carplay').write_text('original binary');(base/'carplay').chmod(0o755);os.setxattr(base/'carplay','user.original',b'factory-executable');original_start=(base/'carplay.sh').read_bytes();original_binary=(base/'carplay').read_bytes();original_meta=meta(base/'carplay.sh');binary_meta=meta(base/'carplay')
@@ -41,6 +41,7 @@ if a[0]=='start' and unit=='multi-display.service':
    old=prepare('v31',guard31);entry=root/'old-install';entry.write_text(render((templates/'managed-v31-entry.sh.in').read_text(),old));call('sh',entry,env=env);assert (old_stage/'ENABLED').exists();call('sh',payload/'managed-boot.sh',env=env);assert digest(base/'carplay')==old['PATCH_SHA']
    new=prepare('v32',guard32);(payload/'managed-install.sh').write_text(render((templates/'managed-v32-entry.sh.in').read_text(),new));prior=render((templates/'managed-v31-entry.sh.in').read_text(),dict(old,MODE='restore')).replace('restore) MARKER=ALTSCREEN_MANAGED_RESTORE.txt','restore) MARKER=ALTSCREEN_MANAGED_INSTALL.txt').replace('$USB/payload/file-guard','$USB/payload/v31-file-guard');(payload/'restore-v31-for-upgrade.sh').write_text(prior);shutil.copyfile(guard31,payload/'v31-file-guard')
    check_paths=[str(p.relative_to(usb)) for p in payload.iterdir() if p.is_file()]+['ALTSCREEN_MANAGED_INSTALL.txt'];checks='\n'.join(n+'|'+digest(usb/n) for n in check_paths);wrapper=root/'upgrade';wrapper.write_text(render((templates/'managed-v32-upgrade.sh.in').read_text(),dict(new,PAYLOAD_CHECKS=checks)));call('sh','-n',wrapper)
+   if scenario=='changed-guidance-framework':(root/'lge/app_rw/lib64/libiAP2AppFramework-3.0.so').write_text('different ABI')
    if scenario=='corrupt-new-library':(payload/'altscreen_handler.so').write_text('corrupt')
    if scenario=='corrupt-prior-helper':(payload/'v31-file-guard').write_text('corrupt')
    if scenario=='unknown-startup':(base/'carplay.sh').write_text('unrecognized startup')
