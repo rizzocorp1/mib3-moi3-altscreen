@@ -27,11 +27,12 @@ static void transport_clock_reset(transport_clock_v33 *c){memset(c,0,sizeof(*c))
  * Excessive lateness forces reference recovery rather than arbitrary P drops. */
 static void transport_picture_reset(transport_clock_v33 *c){c->picture_started=0;}
 static int transport_picture_time(transport_clock_v33 *c,uint64_t source,uint64_t *pts,uint64_t *pcr){
+    c->failure=0;c->lateness_us=0;
     struct timespec t;
     if(clock_gettime(CLOCK_MONOTONIC,&t)!=0 || t.tv_sec<0 || t.tv_nsec<0 || t.tv_nsec>=1000000000)return -1;
     uint64_t now=(uint64_t)t.tv_sec*1000000+(uint64_t)t.tv_nsec/1000;
     if(!c->picture_started){c->source_us=source;c->due_us=now;c->last_source_us=source;c->picture_started=1;}
-    if(source<c->last_source_us || source-c->source_us>UINT64_MAX-c->due_us)return -1;
+    if(source<c->last_source_us || source-c->source_us>UINT64_MAX-c->due_us){c->failure=2;return -1;}
     uint64_t due=c->due_us+(source-c->source_us);
     c->lateness_us=now>due?now-due:0;c->failure=0;
     /* A single future interval is limited so an invalid source cannot stall
@@ -39,14 +40,14 @@ static int transport_picture_time(transport_clock_v33 *c,uint64_t source,uint64_
     if((due>now && due-now>100000) || (now>due && now-due>75000)){c->failure=now>due?3:4;return -1;}
     while(now<due){
         uint64_t wait=due-now;struct timespec pause={.tv_sec=0,.tv_nsec=(long)(wait*1000)};
-        if(nanosleep(&pause,NULL)!=0 && errno!=EINTR)return -1;
+        if(nanosleep(&pause,NULL)!=0 && errno!=EINTR){c->failure=6;return -1;}
         if(clock_gettime(CLOCK_MONOTONIC,&t)!=0 || t.tv_sec<0 || t.tv_nsec<0 || t.tv_nsec>=1000000000)return -1;
         uint64_t next=(uint64_t)t.tv_sec*1000000+(uint64_t)t.tv_nsec/1000;
-        if(next<now)return -1;now=next;
+        if(next<now){c->failure=7;return -1;}now=next;
     }
     if(now-due>75000 || transport_clock_at(c,now/1000,pcr)<0){c->lateness_us=now>=due?now-due:0;c->failure=5;return -1;}
     uint64_t due_ms=due/1000;
-    if(due_ms<c->epoch_ms || due_ms-c->epoch_ms>UINT64_MAX/90-1100)return -1;
+    if(due_ms<c->epoch_ms || due_ms-c->epoch_ms>UINT64_MAX/90-1100){c->failure=8;return -1;}
     *pts=(1100+due_ms-c->epoch_ms)*90;c->last_source_us=source;return 0;
 }
 #endif

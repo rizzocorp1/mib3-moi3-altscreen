@@ -1,7 +1,7 @@
 name: V33 transport repair validation
 on:
   push:
-    branches: [fix/v33-managed]
+    branches: [fix/v33-baseline-diagnostics]
   workflow_dispatch:
 permissions:
   contents: read

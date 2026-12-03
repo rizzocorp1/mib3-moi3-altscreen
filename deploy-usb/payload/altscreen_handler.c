@@ -119,7 +119,7 @@ static void log_msg(const char *tag, const char *fmt, ...) {
     if(g_log_fp){fprintf(g_log_fp,"[%s] [monoMs=%llu] [%s] %s\n",wall,(unsigned long long)mono_ms,tag,buffer);fflush(g_log_fp);}
     /* Preserve initial configuration independently of the rotating event log.
      * Append at most64KiB for this installed version; no video or route payload. */
-    int startup_tag=!strcmp(tag,"INIT") || !strcmp(tag,"GUIDANCE") || !strcmp(tag,"AVCC_META") || !strcmp(tag,"HANDOFF") || !strcmp(tag,"LAYOUT") || !strcmp(tag,"CRYPTO") || !strcmp(tag,"H264_META");
+    int startup_tag=!strcmp(tag,"INIT") || !strcmp(tag,"GUIDANCE") || !strcmp(tag,"AVCC_META") || !strcmp(tag,"HANDOFF") || !strcmp(tag,"LAYOUT") || !strcmp(tag,"CRYPTO") || !strcmp(tag,"H264_META") || !strcmp(tag,"CONFIG_CHANGE");
     if(startup_tag && !g_startup_disabled){
         if(!g_startup_fp){g_startup_fp=fopen("/data/lge/smartlink/carplay/carplay-startup-v33.log","a");if(g_startup_fp){long pos=ftell(g_startup_fp);if(pos<0 || pos>=65536){fclose(g_startup_fp);g_startup_fp=NULL;g_startup_disabled=1;}else g_startup_bytes=(size_t)pos;}else g_startup_disabled=1;}
         if(g_startup_fp){char entry[1200];int n=snprintf(entry,sizeof(entry),"[%s] [monoMs=%llu] [%s] %s\n",wall,(unsigned long long)mono_ms,tag,buffer);
@@ -769,6 +769,7 @@ static int mux_and_stream_h264_frame(const uint8_t *frame_data, size_t frame_len
  * ============================================================================= */
 static uint8_t g_sps_pps_buf[512];
 static size_t g_sps_pps_len = 0;
+static uint64_t g_decoder_config_generation;
 static unsigned int g_nal_length_bytes = 4;
 
 #include "video-observe-v14.h"
@@ -830,6 +831,8 @@ static void parse_and_store_avcc(const uint8_t *avcc, size_t len) {
     g_sps_pps_len = out_pos;
     if(old_len==out_pos && old_width==length_bytes && !memcmp(old_config,config,out_pos))return;
     g_wait_output_idr=1;
+    g_decoder_config_generation++;
+    log_msg("CONFIG_CHANGE","generation=%llu nalLengthBytes=%u parameterSetBytes=%zu",(unsigned long long)g_decoder_config_generation,g_nal_length_bytes,g_sps_pps_len);
     video_observe_config(g_sps_pps_buf,g_sps_pps_len);
     log_msg("AVCC", "SPS/PPS extraidos com sucesso! Tamanho total: %zu bytes", g_sps_pps_len);
     /* Codec parameter sets describe decoder format, not picture/map pixels.
@@ -930,7 +933,7 @@ static int emit_h264_frame(const uint8_t *data,size_t len,uint64_t timestamp) {
     if(PRIVATE_CAPTURE_ENABLED)capture_video(annexb_frame,annexb_pos,pts_90k,timestamp,is_keyframe);
     int result=mux_and_stream_h264_frame(annexb_frame, annexb_pos, pts_90k,is_keyframe,pcr_90k);
     free(annexb_frame);
-    if(result<0){g_rtp_ts_in_buf=0;g_wait_output_idr=1;g_video_discontinuity=1;}
+    if(result<0){log_msg("FRAME_ERR","configGeneration=%llu idr=%d bytes=%zu received=%llu sent=%llu udpErrors=%llu pacingReason=%d clockReason=%d",(unsigned long long)g_decoder_config_generation,is_keyframe,len,(unsigned long long)g_received_frames,(unsigned long long)g_total_frames_sent,(unsigned long long)g_send_errors,g_packet_pacer.failure,g_transport_clock.failure);g_rtp_ts_in_buf=0;g_wait_output_idr=1;g_video_discontinuity=1;}
     else g_wait_output_idr=0;
     g_packet_pacer.active=0;
     if(g_total_frames_sent && g_total_frames_sent%300==0)log_msg("PACKET_PACING","ceilingBitsPerSecond=%llu pacedPackets=%llu waitUs=%llu maxWakeLateUs=%llu deadlineAborts=%llu",(unsigned long long)PACKET_PACING_BITS_PER_SECOND,(unsigned long long)g_packet_pacer.packets,(unsigned long long)g_packet_pacer.wait_us,(unsigned long long)g_packet_pacer.max_late_us,(unsigned long long)g_packet_pacer.aborts);
