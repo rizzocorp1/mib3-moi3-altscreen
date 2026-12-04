@@ -10,7 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 9759b5ac1e6d2a1168a67913381f3a5392104305
+          ref: a304294f1825a62b3a42beeacd6fc13e431550f4
           persist-credentials: false
       - name: Reproduce source from the already-public V35 tree
         run: |
@@ -55,7 +55,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 9759b5ac1e6d2a1168a67913381f3a5392104305
+          ref: a304294f1825a62b3a42beeacd6fc13e431550f4
           persist-credentials: false
       - name: Reproduce source from the already-public V35 tree
         run: |
@@ -75,7 +75,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 9759b5ac1e6d2a1168a67913381f3a5392104305
+          ref: a304294f1825a62b3a42beeacd6fc13e431550f4
           persist-credentials: false
       - name: Reproduce source from the already-public V35 tree
         run: |
@@ -92,7 +92,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 9759b5ac1e6d2a1168a67913381f3a5392104305
+          ref: a304294f1825a62b3a42beeacd6fc13e431550f4
           persist-credentials: false
       - name: Reproduce source from the already-public V35 tree
         run: |
@@ -109,7 +109,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 9759b5ac1e6d2a1168a67913381f3a5392104305
+          ref: a304294f1825a62b3a42beeacd6fc13e431550f4
           persist-credentials: false
       - name: Reproduce source from the already-public V35 tree
         run: |
@@ -127,7 +127,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 9759b5ac1e6d2a1168a67913381f3a5392104305
+          ref: a304294f1825a62b3a42beeacd6fc13e431550f4
           persist-credentials: false
       - name: Reproduce source from the already-public V35 tree
         run: |
@@ -144,7 +144,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 9759b5ac1e6d2a1168a67913381f3a5392104305
+          ref: a304294f1825a62b3a42beeacd6fc13e431550f4
           persist-credentials: false
       - name: Reproduce source from the already-public V35 tree
         run: |
