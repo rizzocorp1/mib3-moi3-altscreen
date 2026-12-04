@@ -32,6 +32,9 @@ jobs:
           /tmp/navtext 1
           gcc -O2 tests/test-navtext.c -o /tmp/navtext-stock
           /tmp/navtext-stock 0
+          python3 implementation/add-handler-dependency.py /tmp/navtext-stock /tmp/navtext-needed /tmp/libnavtext.so
+          chmod +x /tmp/navtext-needed
+          /tmp/navtext-needed 1
           gcc -O1 -g -fsanitize=address,undefined tests/test-sender-queue.c -pthread -o /tmp/queue
           /tmp/queue
           gcc -O1 -g -fsanitize=address,undefined tests/test-async-receiver.c -ldl -pthread -o /tmp/async-receiver
