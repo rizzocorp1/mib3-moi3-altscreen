@@ -1,4 +1,4 @@
-name: V36 transport repair validation
+name: V36 factory picture-marker validation
 on:
   push:
     branches: [fix/v36-factory-picture-flags]
