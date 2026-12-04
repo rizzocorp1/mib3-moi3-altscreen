@@ -7,7 +7,7 @@ sha=lambda s:hashlib.sha256(s.encode('utf-8')).hexdigest()
 inputs={x['base']:(root/x['base']).read_text(encoding='utf-8') for x in recipe['outputs']}
 for row in recipe['outputs']:
  s=inputs[row['base']];assert sha(s)==row['baseSha256'],row['base']
- if row['rename']:s=s.replace('v37','v39').replace('V37','V39')
+ if row['rename']:s=s.replace('v38','v39').replace('V38','V39')
  for a,b,new in reversed(row['edits']):s=s[:a]+new+s[b:]
  assert sha(s)==row['outputSha256'],row['path']
  p=root/row['path'];p.parent.mkdir(parents=True,exist_ok=True);p.write_text(s,encoding='utf-8',newline='\n')
