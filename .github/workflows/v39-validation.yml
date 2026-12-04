@@ -1,0 +1,200 @@
+name: V39 adaptive sender validation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  transport:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 006928b94cbac25bb9648d875522ae5c675fbbb9
+          persist-credentials: false
+      - name: Reproduce source from the already-public V35 tree
+        run: |
+          python3 implementation/materialize-v36.py
+          python3 implementation/materialize-v37.py
+          python3 implementation/materialize-v38.py
+          cp -r deploy-usb/payload /tmp/v38baseline
+          python3 implementation/materialize-v39.py
+      - name: Adopted pacing, clock and buffering fault regressions
+        run: |
+          gcc -O2 -DBASELINE -DBASELINE_HEADER='"/tmp/v38baseline/packet-pacer-v38.h"' tests/test-scheduler-throughput.c -o /tmp/baseline
+          /tmp/baseline
+          for quantum in 1000 2000 4000; do
+            gcc -O2 -DQUANTUM_US=$quantum tests/test-scheduler-throughput.c -o /tmp/scheduler
+            /tmp/scheduler
+          done
+          gcc -O1 -g -fsanitize=address,undefined tests/test-event-journal.c -o /tmp/journal
+          /tmp/journal
+          gcc -O1 -g -fsanitize=address,undefined tests/test-adaptive-policy.c -o /tmp/policy
+          /tmp/policy
+          gcc -O1 -g -fsanitize=address,undefined tests/test-portable-sender.c -o /tmp/portable
+          /tmp/portable
+          gcc -O1 -g -fsanitize=address,undefined tests/test-adaptive-output.c -ldl -pthread -o /tmp/output
+          /tmp/output
+          gcc -O1 -g -fsanitize=address,undefined tests/test-rate-network.c -pthread -o /tmp/netrate
+          sudo unshare --net sh -c 'ip link set lo up; /tmp/netrate'
+          gcc -O2 -shared -fPIC -DNAVTEXT_TEST_PATH='"/tmp/moi3-navtext-v39-test.sock"' tests/navtext-library.c -ldl -pthread -o /tmp/libnavtext.so
+          gcc -O2 tests/test-navtext.c -Wl,--no-as-needed /tmp/libnavtext.so -Wl,-rpath,/tmp -o /tmp/navtext
+          /tmp/navtext 1
+          gcc -O2 tests/test-navtext.c -o /tmp/navtext-stock
+          /tmp/navtext-stock 0
+          python3 implementation/add-handler-dependency.py /tmp/navtext-stock /tmp/navtext-needed /tmp/libnavtext.so
+          chmod +x /tmp/navtext-needed
+          /tmp/navtext-needed 1
+          gcc -O1 -g -fsanitize=address,undefined tests/test-sender-queue.c -pthread -o /tmp/queue
+          /tmp/queue
+          gcc -O1 -g -fsanitize=address,undefined tests/test-async-receiver.c -ldl -pthread -o /tmp/async-receiver
+          sudo unshare --net sh -c 'ip link set lo up; timeout 40 /tmp/async-receiver'
+      - name: Production lifecycle compilation
+        run: gcc -O2 -shared -fPIC deploy-usb/payload/altscreen_handler.c -ldl -pthread -o /tmp/production.so
+      - name: Full handler and crypto regressions
+        run: |
+          gcc -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer tests/test-handler.c -ldl -pthread -o /tmp/handler
+          sudo unshare --net sh -c 'ip link set lo up; timeout 40 /tmp/handler'
+          gcc -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer tests/test-homekit-crypto.c -ldl -pthread -lcrypto -o /tmp/crypto
+          timeout 30 /tmp/crypto
+          gcc -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer tests/test-layout.c -ldl -pthread -o /tmp/layout
+          /tmp/layout
+          gcc -O1 -g -fsanitize=address,undefined tests/test-aux-refresh.c -ldl -pthread -o /tmp/refresh
+          /tmp/refresh
+          gcc -O1 -g -fsanitize=address,undefined tests/test-screen-response.c -ldl -pthread -o /tmp/response
+          /tmp/response
+          python3 tests/test-advertised-fps.py deploy-usb/payload/altscreen_handler.c tests/test-layout.c
+      - name: Decode every dependent picture from actual production conversion and mux
+        run: |
+          python3 -m pip install --timeout 20 --retries 1 --only-binary=:all: --target /tmp/codec-pyav av==19.0.2
+          python3 tests/test-interframe.py /tmp/handler
+          python3 tests/test-interframe.py /tmp/async-receiver
+          python3 tests/test-transport-decode.py /tmp/handler
+  managed-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 006928b94cbac25bb9648d875522ae5c675fbbb9
+          persist-credentials: false
+      - name: Reproduce source from the already-public V35 tree
+        run: |
+          python3 implementation/materialize-v36.py
+          python3 implementation/materialize-v37.py
+          python3 implementation/materialize-v38.py
+          cp -r deploy-usb/payload /tmp/v38baseline
+          python3 implementation/materialize-v39.py
+      - name: Native metadata helper and renewable lease bounds
+        run: |
+          gcc -O2 -Wall -Wextra -Werror -DFILE_GUARD_TEST recovery/file-guard-v39.c -o /tmp/guard
+          python3 tests/test-file-guard.py /tmp/guard
+          python3 tests/test-managed-guard.py /tmp/guard
+          python3 tests/test-report-copy.py /tmp/guard
+          gcc -O1 -g -fsanitize=address,undefined tests/test-managed-lease.c -o /tmp/lease
+          /tmp/lease
+  managed-systemd:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 006928b94cbac25bb9648d875522ae5c675fbbb9
+          persist-credentials: false
+      - name: Reproduce source from the already-public V35 tree
+        run: |
+          python3 implementation/materialize-v36.py
+          python3 implementation/materialize-v37.py
+          python3 implementation/materialize-v38.py
+          cp -r deploy-usb/payload /tmp/v38baseline
+          python3 implementation/materialize-v39.py
+      - name: Real watchdog, independent lease expiry and factory fallback
+        run: |
+          gcc -O2 -Wall -Wextra -Werror -DFILE_GUARD_TEST recovery/file-guard-v39.c -o /tmp/guard
+          gcc -O1 -g -fsanitize=address,undefined tests/managed-writer.c -ldl -pthread -o /tmp/writer
+          sudo python3 tests/test-managed-systemd.py /tmp/guard /tmp/writer recovery
+  managed-install-restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 006928b94cbac25bb9648d875522ae5c675fbbb9
+          persist-credentials: false
+      - name: Reproduce source from the already-public V35 tree
+        run: |
+          python3 implementation/materialize-v36.py
+          python3 implementation/materialize-v37.py
+          python3 implementation/materialize-v38.py
+          cp -r deploy-usb/payload /tmp/v38baseline
+          python3 implementation/materialize-v39.py
+      - name: Actual install/stock-return scripts, Linux metadata and private bind mounts
+        run: |
+          gcc -O2 -Wall -Wextra -Werror -DFILE_GUARD_TEST recovery/file-guard-v39.c -o /tmp/guard
+          sudo unshare --mount --net --propagation private python3 tests/test-managed-install.py /tmp/guard recovery
+
+  managed-upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 006928b94cbac25bb9648d875522ae5c675fbbb9
+          persist-credentials: false
+      - name: Reproduce source from the already-public V35 tree
+        run: |
+          python3 implementation/materialize-v36.py
+          python3 implementation/materialize-v37.py
+          python3 implementation/materialize-v38.py
+          cp -r deploy-usb/payload /tmp/v38baseline
+          python3 implementation/materialize-v39.py
+      - name: Updater reboot with absent unit, live integration and unsafe absence cases
+        run: |
+          gcc -O2 -Wall -Wextra -Werror -DFILE_GUARD_TEST recovery/file-guard-v37.c -o /tmp/guard37
+          gcc -O2 -Wall -Wextra -Werror -DFILE_GUARD_TEST recovery/file-guard-v39.c -o /tmp/guard38
+          sudo unshare --mount --net --propagation private python3 tests/test-managed-upgrade.py /tmp/guard37 /tmp/guard38 recovery
+
+  sender-thread-races:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 006928b94cbac25bb9648d875522ae5c675fbbb9
+          persist-credentials: false
+      - name: Reproduce source from the already-public V35 tree
+        run: |
+          python3 implementation/materialize-v36.py
+          python3 implementation/materialize-v37.py
+          python3 implementation/materialize-v38.py
+          cp -r deploy-usb/payload /tmp/v38baseline
+          python3 implementation/materialize-v39.py
+      - name: Independent queue data races and ownership
+        run: |
+          gcc -O1 -g -fsanitize=thread -fno-omit-frame-pointer tests/test-sender-queue.c -pthread -o /tmp/queue-tsan
+          TSAN_OPTIONS=halt_on_error=1 /tmp/queue-tsan
+
+  usb-fat32-exports:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 006928b94cbac25bb9648d875522ae5c675fbbb9
+          persist-credentials: false
+      - name: Reproduce source from the already-public V35 tree
+        run: |
+          python3 implementation/materialize-v36.py
+          python3 implementation/materialize-v37.py
+          python3 implementation/materialize-v38.py
+          cp -r deploy-usb/payload /tmp/v38baseline
+          python3 implementation/materialize-v39.py
+      - name: FAT32 tooling
+        run: |
+          if ! command -v mkfs.fat >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq dosfstools; fi
+      - name: Real FAT32 allocation and directory durability
+        run: |
+          gcc -O2 -Wall -Wextra -Werror -DFILE_GUARD_TEST recovery/file-guard-v39.c -o /tmp/guard
+          sudo unshare --mount --propagation private python3 tests/test-report-fat32.py /tmp/guard
+
+
