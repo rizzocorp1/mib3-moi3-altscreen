@@ -1,0 +1,1360 @@
+{
+  "version": "V39",
+  "scope": "Bound packet catchup to avoid scheduler-induced queue backlog; retain sparse dated reset journal and sustained-load tests. No vehicle logs, firmware, keys, personal identifiers or captured route text.",
+  "outputs": [
+    {
+      "path": "deploy-usb/payload/adaptive-policy-v39.h",
+      "base": "deploy-usb/payload/adaptive-policy-v38.h",
+      "rename": true,
+      "baseSha256": "e86bf661a39906ae68063bbddbb1dd388fde088fd510dd0fca24e814707db9fe",
+      "outputSha256": "b7bd7fa3c00ee0fc2c9477ef021f3b1208261b9aaa2b4110d35171232dad9cb1",
+      "edits": []
+    },
+    {
+      "path": "deploy-usb/payload/altscreen_handler.c",
+      "base": "deploy-usb/payload/altscreen_handler.c",
+      "rename": false,
+      "baseSha256": "af7e337d4372083f975529c5a1df84af9ba456fa8149359296183488c246de02",
+      "outputSha256": "d73e4b9860d9c2c1031e926a1040b461283a12ad088ccc1e77cf68e99cb52d0f",
+      "edits": [
+        [
+          45,
+          116,
+          " * V39 playback algorithms adapted from aslaniar/mib3-carplay-cluster;\n"
+        ],
+        [
+          3244,
+          3275,
+          "#include \"output-health-v39.h\"\n"
+        ],
+        [
+          3314,
+          3539,
+          "#define LOG_FILE_DATA       \"/data/lge/smartlink/carplay/carplay-handler-v39.log\"\n#define LOG_FILE_APPRW      \"/lge/app_rw/smartlink/carplay/carplay-handler-v39.log\"\n#define LOG_FILE_FALLBACK   \"/tmp/carplay-handler-v39.log\"\n"
+        ],
+        [
+          3775,
+          3775,
+          "\n#include \"event-journal-v39.h\"\n"
+        ],
+        [
+          5658,
+          5658,
+          "    int journal_tag=!strcmp(tag,\"INIT\") || !strcmp(tag,\"QUEUE_RESET\") || !strcmp(tag,\"STREAM_RATE\") || !strcmp(tag,\"HANDOFF\") || !strcmp(tag,\"SUMMARY\") || !strcmp(tag,\"TEARDOWN\") || !strcmp(tag,\"TRANSPORT_RESYNC\") || !strcmp(tag,\"OUTPUT_ABORT\") || strstr(tag,\"ERR\");\n    if(journal_tag)event_journal_write(tag,buffer,wall_now,&wall_tm,mono_ms);\n"
+        ],
+        [
+          6227,
+          6524,
+          "        if(!g_startup_fp){g_startup_fp=fopen(\"/data/lge/smartlink/carplay/carplay-startup-v39.log\",\"a\");if(g_startup_fp){long pos=ftell(g_startup_fp);if(pos<0 || pos>=65536){fclose(g_startup_fp);g_startup_fp=NULL;g_startup_disabled=1;}else g_startup_bytes=(size_t)pos;}else g_startup_disabled=1;}\n"
+        ],
+        [
+          8020,
+          8045,
+          "#include \"navtext-v39.h\"\n"
+        ],
+        [
+          11885,
+          11974,
+          "        snprintf(path,sizeof(path),\"/data/lge/smartlink/carplay/map-v39-%s.plist\",name);\n"
+        ],
+        [
+          16356,
+          16380,
+          "#include \"layout-v39.h\"\n"
+        ],
+        [
+          23406,
+          23485,
+          "#include \"transport-clock-v39.h\"\nstatic transport_clock_v39 g_transport_clock;\n"
+        ],
+        [
+          23847,
+          23877,
+          "#include \"packet-pacer-v39.h\"\n"
+        ],
+        [
+          27895,
+          27971,
+          "     * V39 deliberately adopts upstream's 90kHz media-clock RTP timestamps;\n"
+        ],
+        [
+          39335,
+          39363,
+          "#include \"frame-gate-v39.h\"\n"
+        ],
+        [
+          39451,
+          39483,
+          "#include \"deferred-video-v39.h\"\n"
+        ],
+        [
+          40281,
+          40306,
+          "#include \"capture-v39.h\"\n"
+        ],
+        [
+          48319,
+          48349,
+          "#define STREAM_QUEUE_EVENT(reason,age,depth,bytes) log_msg(\"QUEUE_RESET\",\"reason=%d ageUs=%llu liveItems=%zu liveBytes=%zu\",reason,(unsigned long long)age,depth,bytes)\n#include \"sender-queue-v39.h\"\n"
+        ],
+        [
+          49428,
+          49428,
+          "        static uint64_t rate_at,in_bytes,out_bytes,in_frames,out_frames;\n        if(!rate_at || now<rate_at || q.accepted<in_frames || q.completed<out_frames){rate_at=now;in_bytes=q.input_bytes;out_bytes=q.output_bytes;in_frames=q.accepted;out_frames=q.completed;}\n        if(now-rate_at>=30000000){\n            log_msg(\"STREAM_RATE\",\"windowUs=%llu inputBytes=%llu outputBytes=%llu accepted=%llu completed=%llu liveItems=%zu liveBytes=%zu stale=%llu resets=%llu\",\n            (unsigned long long)(now-rate_at),(unsigned long long)(q.input_bytes-in_bytes),(unsigned long long)(q.output_bytes-out_bytes),(unsigned long long)(q.accepted-in_frames),(unsigned long long)(q.completed-out_frames),q.live_items,q.live_bytes,(unsigned long long)q.stale,(unsigned long long)q.resets);\n            rate_at=now;in_bytes=q.input_bytes;out_bytes=q.output_bytes;in_frames=q.accepted;out_frames=q.completed;\n        }\n"
+        ],
+        [
+          51860,
+          51889,
+          "#include \"aux-refresh-v39.h\"\n"
+        ],
+        [
+          88302,
+          88452,
+          "    log_msg(\"INIT\", \"altscreen_handler.so MU0841 v39 (paced datagrams; 30fps auxiliary request; periodic IDRs retained) ativo no PID: %d\", getpid());\n"
+        ]
+      ]
+    },
+    {
+      "path": "deploy-usb/payload/aux-refresh-v39.h",
+      "base": "deploy-usb/payload/aux-refresh-v38.h",
+      "rename": true,
+      "baseSha256": "615d6bac02ee3190fd1d067fee7e24134c85c7200a6c4106832f518ba5001c53",
+      "outputSha256": "615d6bac02ee3190fd1d067fee7e24134c85c7200a6c4106832f518ba5001c53",
+      "edits": []
+    },
+    {
+      "path": "deploy-usb/payload/capture-v39.h",
+      "base": "deploy-usb/payload/capture-v38.h",
+      "rename": true,
+      "baseSha256": "b728f181f997c1645e0e93e00c5184fa5f76f562f4755e62d383e52d8063ed85",
+      "outputSha256": "89048decaf516d41f303e56adaabccd1926622fa129d77d73aa8c2eba185ba3e",
+      "edits": []
+    },
+    {
+      "path": "deploy-usb/payload/deferred-video-v39.h",
+      "base": "deploy-usb/payload/deferred-video-v38.h",
+      "rename": true,
+      "baseSha256": "f1952b6ec281c45cdb6c55912a0710e5c8fc4858746fa2df4543ff2469c48cb2",
+      "outputSha256": "f1952b6ec281c45cdb6c55912a0710e5c8fc4858746fa2df4543ff2469c48cb2",
+      "edits": []
+    },
+    {
+      "path": "deploy-usb/payload/deferred-video-v9.h",
+      "base": "deploy-usb/payload/deferred-video-v9.h",
+      "rename": false,
+      "baseSha256": "8ce01854878ed8d4be4fd401d75943a572b335101f4ac237121505f568385787",
+      "outputSha256": "8ce01854878ed8d4be4fd401d75943a572b335101f4ac237121505f568385787",
+      "edits": []
+    },
+    {
+      "path": "deploy-usb/payload/frame-gate-v39.h",
+      "base": "deploy-usb/payload/frame-gate-v38.h",
+      "rename": true,
+      "baseSha256": "bf46717a45083fc0e52fad107487e44a18322653a69320478bf8a00996670638",
+      "outputSha256": "7ab03944b9ec7ba91b6b52dc17c304dca731b392e546f5285ed327686ccdba39",
+      "edits": []
+    },
+    {
+      "path": "deploy-usb/payload/homekit-screen-crypto.h",
+      "base": "deploy-usb/payload/homekit-screen-crypto.h",
+      "rename": false,
+      "baseSha256": "086cb02603b7104fbaf0b6b5c73d0ceee37b009cd7620b95df21a4b2f87e4707",
+      "outputSha256": "086cb02603b7104fbaf0b6b5c73d0ceee37b009cd7620b95df21a4b2f87e4707",
+      "edits": []
+    },
+    {
+      "path": "deploy-usb/payload/layout-v39.h",
+      "base": "deploy-usb/payload/layout-v38.h",
+      "rename": true,
+      "baseSha256": "c7a3071fd67179e1132aed91a0de1663e2c8fe828ba6f8eb84d1e20c63e493c6",
+      "outputSha256": "c7a3071fd67179e1132aed91a0de1663e2c8fe828ba6f8eb84d1e20c63e493c6",
+      "edits": []
+    },
+    {
+      "path": "deploy-usb/payload/navtext-v39.h",
+      "base": "deploy-usb/payload/navtext-v38.h",
+      "rename": true,
+      "baseSha256": "96611d557e7a419ce477f14d550baa7ba0544f74bf81cbcf85925241acc7a113",
+      "outputSha256": "048f1190ab5d93c62cd9d43e9e49120f33f316a20d714d78170806169a6ff905",
+      "edits": []
+    },
+    {
+      "path": "deploy-usb/payload/output-health-v39.h",
+      "base": "deploy-usb/payload/output-health-v38.h",
+      "rename": true,
+      "baseSha256": "c22cb0943cbebaa1877b66423d783437e30a7cddf618d106440ec713c0f2ea48",
+      "outputSha256": "c22cb0943cbebaa1877b66423d783437e30a7cddf618d106440ec713c0f2ea48",
+      "edits": []
+    },
+    {
+      "path": "deploy-usb/payload/packet-pacer-v39.h",
+      "base": "deploy-usb/payload/packet-pacer-v38.h",
+      "rename": true,
+      "baseSha256": "9ab1662e98b6d8c044d68f41ab769b88fbd2a2863e172d51c4c38c7c5f104894",
+      "outputSha256": "7c2c7aab71a796aeed0df401e7a2df36284de55444d7d6453db8167ff60ae6c6",
+      "edits": [
+        [
+          3744,
+          3803,
+          "  /* Preserve up to eight datagrams of scheduling credit, as the upstream\n   * bounded emit pump does. Re-anchoring on each sub-millisecond miss\n   * compounds sleep rounding and can make a below-capacity source backlog.\n   * Larger stalls still extend the slot: never dump a whole picture. */\n  uint64_t credit=spacing*7;\n  if(late>credit){start+=late-credit;g_packet_pacer.overruns++;}\n"
+        ]
+      ]
+    },
+    {
+      "path": "deploy-usb/payload/sender-queue-v39.h",
+      "base": "deploy-usb/payload/sender-queue-v38.h",
+      "rename": true,
+      "baseSha256": "823a1056324320ecda3f45fc20806e5eace3a240f460bbff348f116bdacccebe",
+      "outputSha256": "8e890d342aecf1cc5fcd984d8f9153e73bfabaf3f3f8606c89a025781416f2e3",
+      "edits": [
+        [
+          900,
+          1001,
+          " uint64_t input_bytes,output_bytes,accepted,completed,dropped,overflows,stale,resets,failures,max_age_us,max_bytes,max_items;\n"
+        ],
+        [
+          2289,
+          2328,
+          "#ifndef STREAM_QUEUE_EVENT\n#define STREAM_QUEUE_EVENT(reason,age,depth,bytes) ((void)0)\n#endif\nstatic void stream_reset_locked(int reason){\n uint64_t t=stream_queue_now(),age=g_stream_queue.head && t>=g_stream_queue.head->queued_us?t-g_stream_queue.head->queued_us:0;\n STREAM_QUEUE_EVENT(reason,age,g_stream_queue.stats.live_items,g_stream_queue.stats.live_bytes);\n"
+        ],
+        [
+          2865,
+          2964,
+          "  g_stream_queue.stats.failures++;stream_reset_locked(3);pthread_cond_signal(&g_stream_queue.cond);\n"
+        ],
+        [
+          4621,
+          4728,
+          "   g_stream_queue.stats.stale++;stream_reset_locked(1);pthread_mutex_unlock(&g_stream_queue.lock);continue;\n"
+        ],
+        [
+          6528,
+          6640,
+          "  if(result<0){g_stream_queue.stats.failures++;stream_reset_locked(3);}\n  else {g_stream_queue.stats.completed++;g_stream_queue.stats.output_bytes+=size;}\n"
+        ],
+        [
+          10203,
+          10378,
+          "  if(invalid){stream_reset_locked(4);g_stream_queue.stats.dropped++;pthread_cond_signal(&g_stream_queue.cond);pthread_mutex_unlock(&g_stream_queue.lock);free(item);return -1;}\n"
+        ],
+        [
+          10381,
+          10554,
+          " if(g_stream_queue.stats.live_items>=STREAM_QUEUE_ITEMS || size>STREAM_QUEUE_BYTES-g_stream_queue.stats.live_bytes){g_stream_queue.stats.overflows++;stream_reset_locked(2);}\n"
+        ],
+        [
+          11005,
+          11136,
+          " g_stream_queue.tail=item;g_stream_queue.stats.live_bytes+=size;g_stream_queue.stats.live_items++;g_stream_queue.stats.accepted++;g_stream_queue.stats.input_bytes+=size;\n"
+        ]
+      ]
+    },
+    {
+      "path": "deploy-usb/payload/transport-clock-v39.h",
+      "base": "deploy-usb/payload/transport-clock-v38.h",
+      "rename": true,
+      "baseSha256": "f166e737221cb612333198ce17e31151f7f28936845a992e63fed24ecd741877",
+      "outputSha256": "692127f2173d1bb9797c5e63d7241e9109550cf9744d4a383b12fdcc7ee58e01",
+      "edits": []
+    },
+    {
+      "path": "deploy-usb/payload/video-observe-v14.h",
+      "base": "deploy-usb/payload/video-observe-v14.h",
+      "rename": false,
+      "baseSha256": "96f3bebf9391a80a20189596740a0df3eeeb76723a8dd807d6e93b246a06a2db",
+      "outputSha256": "96f3bebf9391a80a20189596740a0df3eeeb76723a8dd807d6e93b246a06a2db",
+      "edits": []
+    },
+    {
+      "path": "recovery/file-guard-v31.c",
+      "base": "recovery/file-guard-v31.c",
+      "rename": false,
+      "baseSha256": "c263451402e1083a4139feafcef948069f15541ee1463cd5db970730ce324b08",
+      "outputSha256": "c263451402e1083a4139feafcef948069f15541ee1463cd5db970730ce324b08",
+      "edits": []
+    },
+    {
+      "path": "recovery/file-guard-v33.c",
+      "base": "recovery/file-guard-v33.c",
+      "rename": false,
+      "baseSha256": "b441e262220ec5902280b08776a9f36a62890a037220d4486259c3d77d5159f5",
+      "outputSha256": "b441e262220ec5902280b08776a9f36a62890a037220d4486259c3d77d5159f5",
+      "edits": []
+    },
+    {
+      "path": "recovery/file-guard-v34.c",
+      "base": "recovery/file-guard-v34.c",
+      "rename": false,
+      "baseSha256": "cfc195eeb20b6d5f9de118148c90e9473284b72f7b0e78a451cb57fd2ed31679",
+      "outputSha256": "cfc195eeb20b6d5f9de118148c90e9473284b72f7b0e78a451cb57fd2ed31679",
+      "edits": []
+    },
+    {
+      "path": "recovery/file-guard-v35.c",
+      "base": "recovery/file-guard-v35.c",
+      "rename": false,
+      "baseSha256": "95ef88ea345981b28cadaebf9f2a4510bbb2675e8339f5510192b30b3279304b",
+      "outputSha256": "95ef88ea345981b28cadaebf9f2a4510bbb2675e8339f5510192b30b3279304b",
+      "edits": []
+    },
+    {
+      "path": "recovery/file-guard-v36.c",
+      "base": "recovery/file-guard-v36.c",
+      "rename": false,
+      "baseSha256": "9a71d7fdc9633a240dc114c81795fed358e61628dace01e19e1e0501accf9eaf",
+      "outputSha256": "9a71d7fdc9633a240dc114c81795fed358e61628dace01e19e1e0501accf9eaf",
+      "edits": []
+    },
+    {
+      "path": "recovery/file-guard-v37.c",
+      "base": "recovery/file-guard-v37.c",
+      "rename": false,
+      "baseSha256": "6983fedaeac864d57cdbec99facce89d8355d194a24ce255a69079c5ee8af8a8",
+      "outputSha256": "6983fedaeac864d57cdbec99facce89d8355d194a24ce255a69079c5ee8af8a8",
+      "edits": []
+    },
+    {
+      "path": "recovery/file-guard-v38.c",
+      "base": "recovery/file-guard-v38.c",
+      "rename": false,
+      "baseSha256": "650ab08a6048d5f2048dfc37df7438c6cff18df2a3e86cf26b08837fe5e70733",
+      "outputSha256": "650ab08a6048d5f2048dfc37df7438c6cff18df2a3e86cf26b08837fe5e70733",
+      "edits": []
+    },
+    {
+      "path": "recovery/file-guard-v39.c",
+      "base": "recovery/file-guard-v38.c",
+      "rename": true,
+      "baseSha256": "650ab08a6048d5f2048dfc37df7438c6cff18df2a3e86cf26b08837fe5e70733",
+      "outputSha256": "79e045c9eac5793df7c7198d01ee2e18af8aceb46d77270cdb5edb1faa06aa63",
+      "edits": []
+    },
+    {
+      "path": "recovery/file-guard.c",
+      "base": "recovery/file-guard.c",
+      "rename": false,
+      "baseSha256": "44b6116951300d99dbb2c767e91537190dca865a1a84c85a025c23c91726b188",
+      "outputSha256": "44b6116951300d99dbb2c767e91537190dca865a1a84c85a025c23c91726b188",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-native-start.sh.in",
+      "base": "recovery/managed-native-start.sh.in",
+      "rename": false,
+      "baseSha256": "a1737f497272059c8519a8d0254aa03099129e6326e4cdd7a5cb8903ecca5ad8",
+      "outputSha256": "a1737f497272059c8519a8d0254aa03099129e6326e4cdd7a5cb8903ecca5ad8",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-stop-absent.sh.in",
+      "base": "recovery/managed-stop-absent.sh.in",
+      "rename": false,
+      "baseSha256": "fa86935116dd22a117e6a3a2d4007da4b0dcc7511287eee27cb8d5550fddc3db",
+      "outputSha256": "fa86935116dd22a117e6a3a2d4007da4b0dcc7511287eee27cb8d5550fddc3db",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v31-boot.sh.in",
+      "base": "recovery/managed-v31-boot.sh.in",
+      "rename": false,
+      "baseSha256": "b645c95da4c07103d2134f8b10640e538f63c24e28ae3bb6da44e690e7c830a7",
+      "outputSha256": "b645c95da4c07103d2134f8b10640e538f63c24e28ae3bb6da44e690e7c830a7",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v31-controller.sh.in",
+      "base": "recovery/managed-v31-controller.sh.in",
+      "rename": false,
+      "baseSha256": "35a156b98b05ab01fa6f21612e026f87344b2d0953b93cbb9647c1fd9bf6305f",
+      "outputSha256": "35a156b98b05ab01fa6f21612e026f87344b2d0953b93cbb9647c1fd9bf6305f",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v31-entry.sh.in",
+      "base": "recovery/managed-v31-entry.sh.in",
+      "rename": false,
+      "baseSha256": "af5a422bbc47d22a2ba19fff5cef67010137a490d0b2eef9a6e0d8ae1b27460a",
+      "outputSha256": "af5a422bbc47d22a2ba19fff5cef67010137a490d0b2eef9a6e0d8ae1b27460a",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v33-boot.sh.in",
+      "base": "recovery/managed-v33-boot.sh.in",
+      "rename": false,
+      "baseSha256": "fd84b54a1ff559b614bb571ccf9f908449de4643c6392695caf654b41deabbfc",
+      "outputSha256": "fd84b54a1ff559b614bb571ccf9f908449de4643c6392695caf654b41deabbfc",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v33-controller.sh.in",
+      "base": "recovery/managed-v33-controller.sh.in",
+      "rename": false,
+      "baseSha256": "ec7821dde268e475befee9979a0830a6cce44ded006b18e08ba1638b9209e877",
+      "outputSha256": "ec7821dde268e475befee9979a0830a6cce44ded006b18e08ba1638b9209e877",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v33-entry.sh.in",
+      "base": "recovery/managed-v33-entry.sh.in",
+      "rename": false,
+      "baseSha256": "244d86d579983c2869d4946aaba5bb7e6797a9f054f12a4f0a8c3deff3f2b067",
+      "outputSha256": "244d86d579983c2869d4946aaba5bb7e6797a9f054f12a4f0a8c3deff3f2b067",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v33-upgrade.sh.in",
+      "base": "recovery/managed-v33-upgrade.sh.in",
+      "rename": false,
+      "baseSha256": "f401c459b74aade2a72d0ee448c0f980919729eeef4339b1183fe95bb7266e1c",
+      "outputSha256": "f401c459b74aade2a72d0ee448c0f980919729eeef4339b1183fe95bb7266e1c",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v34-boot.sh.in",
+      "base": "recovery/managed-v34-boot.sh.in",
+      "rename": false,
+      "baseSha256": "9b3f7ea85d2bf0e89a72e97e009262409c44f61e38e3d2f31b0803e601de27df",
+      "outputSha256": "9b3f7ea85d2bf0e89a72e97e009262409c44f61e38e3d2f31b0803e601de27df",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v34-controller.sh.in",
+      "base": "recovery/managed-v34-controller.sh.in",
+      "rename": false,
+      "baseSha256": "81511ba81f6e14b9de95625aa7bb6d555bb03f142bcf0b81eb4ad44ee4f75d23",
+      "outputSha256": "81511ba81f6e14b9de95625aa7bb6d555bb03f142bcf0b81eb4ad44ee4f75d23",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v34-entry.sh.in",
+      "base": "recovery/managed-v34-entry.sh.in",
+      "rename": false,
+      "baseSha256": "c4fe1dc675c897714fe262d301cbcffe44167d05bb84c0a87f923d63994e5229",
+      "outputSha256": "c4fe1dc675c897714fe262d301cbcffe44167d05bb84c0a87f923d63994e5229",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v34-upgrade.sh.in",
+      "base": "recovery/managed-v34-upgrade.sh.in",
+      "rename": false,
+      "baseSha256": "bf31347b6acfadff2c00e519c3263a849344d6a85d6a66357610277d13c69824",
+      "outputSha256": "bf31347b6acfadff2c00e519c3263a849344d6a85d6a66357610277d13c69824",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v35-boot.sh.in",
+      "base": "recovery/managed-v35-boot.sh.in",
+      "rename": false,
+      "baseSha256": "0fda5dc2c1054f7210986b3b9d87607fa9853c7f6b96ae4aea30c952df378259",
+      "outputSha256": "0fda5dc2c1054f7210986b3b9d87607fa9853c7f6b96ae4aea30c952df378259",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v35-controller.sh.in",
+      "base": "recovery/managed-v35-controller.sh.in",
+      "rename": false,
+      "baseSha256": "7c9dee3a88cf598b4af180072d9be7b9670f1d649e40ba5089ec4bf5164f160a",
+      "outputSha256": "7c9dee3a88cf598b4af180072d9be7b9670f1d649e40ba5089ec4bf5164f160a",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v35-entry.sh.in",
+      "base": "recovery/managed-v35-entry.sh.in",
+      "rename": false,
+      "baseSha256": "cf6978e311b8db720d651901f94f3f0960601a9ee6c4cd705ad27d27f1d697c8",
+      "outputSha256": "cf6978e311b8db720d651901f94f3f0960601a9ee6c4cd705ad27d27f1d697c8",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v35-upgrade.sh.in",
+      "base": "recovery/managed-v35-upgrade.sh.in",
+      "rename": false,
+      "baseSha256": "c239e4cdcc6f9aa1b2ef258912ab6df5d55bc10ab97e129805b68b27b1ac94dd",
+      "outputSha256": "c239e4cdcc6f9aa1b2ef258912ab6df5d55bc10ab97e129805b68b27b1ac94dd",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v36-boot.sh.in",
+      "base": "recovery/managed-v36-boot.sh.in",
+      "rename": false,
+      "baseSha256": "f2fa7ad5cb76fdd9dbd683c76d85d6607acdd387c190e5d9efccf06d428bbd8c",
+      "outputSha256": "f2fa7ad5cb76fdd9dbd683c76d85d6607acdd387c190e5d9efccf06d428bbd8c",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v36-controller.sh.in",
+      "base": "recovery/managed-v36-controller.sh.in",
+      "rename": false,
+      "baseSha256": "42e0aeb72a7802f9d67af1dfa2f9e58684ab5e90ce379562856796c1e96f8d3c",
+      "outputSha256": "42e0aeb72a7802f9d67af1dfa2f9e58684ab5e90ce379562856796c1e96f8d3c",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v36-entry.sh.in",
+      "base": "recovery/managed-v36-entry.sh.in",
+      "rename": false,
+      "baseSha256": "b8cfcee4c19cc7eb2d83fd2b0f67d2127ddfa67517adaa92ec9f9998e3f2b31f",
+      "outputSha256": "b8cfcee4c19cc7eb2d83fd2b0f67d2127ddfa67517adaa92ec9f9998e3f2b31f",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v36-upgrade.sh.in",
+      "base": "recovery/managed-v36-upgrade.sh.in",
+      "rename": false,
+      "baseSha256": "d7ded903e912741f5d756aa0dca4a711b83d3d6bd2dfe4809ced93e6937ccb3f",
+      "outputSha256": "d7ded903e912741f5d756aa0dca4a711b83d3d6bd2dfe4809ced93e6937ccb3f",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v37-boot.sh.in",
+      "base": "recovery/managed-v37-boot.sh.in",
+      "rename": false,
+      "baseSha256": "d0345946e1078d58b6ccee4f0097c9e4a3e4179e745c2964dbf946e62f09abcc",
+      "outputSha256": "d0345946e1078d58b6ccee4f0097c9e4a3e4179e745c2964dbf946e62f09abcc",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v37-controller.sh.in",
+      "base": "recovery/managed-v37-controller.sh.in",
+      "rename": false,
+      "baseSha256": "0f891cb9209f41cd220f771d22cf7f0ed8294f684e100a2156057ea57548513e",
+      "outputSha256": "0f891cb9209f41cd220f771d22cf7f0ed8294f684e100a2156057ea57548513e",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v37-entry.sh.in",
+      "base": "recovery/managed-v37-entry.sh.in",
+      "rename": false,
+      "baseSha256": "62b2aea6f243fe2f58bff6a1b91e109871c6a2eb3325c8fc3108ef1af4dc1f11",
+      "outputSha256": "62b2aea6f243fe2f58bff6a1b91e109871c6a2eb3325c8fc3108ef1af4dc1f11",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v37-upgrade.sh.in",
+      "base": "recovery/managed-v37-upgrade.sh.in",
+      "rename": false,
+      "baseSha256": "3fa19fdc2925531e6897afbe9acb06eba0e8382cccff61e6e1495e4f1eec0bf0",
+      "outputSha256": "3fa19fdc2925531e6897afbe9acb06eba0e8382cccff61e6e1495e4f1eec0bf0",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v38-boot.sh.in",
+      "base": "recovery/managed-v38-boot.sh.in",
+      "rename": false,
+      "baseSha256": "4034504e5e78920ecbe0c1c6e9da9dc998b8c8eb5c48e8d6b7b095a075cbf0af",
+      "outputSha256": "4034504e5e78920ecbe0c1c6e9da9dc998b8c8eb5c48e8d6b7b095a075cbf0af",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v38-controller.sh.in",
+      "base": "recovery/managed-v38-controller.sh.in",
+      "rename": false,
+      "baseSha256": "2be55f0e5505498297a419a678e2779f33809f262ddc44fce48f924ccbcfbaee",
+      "outputSha256": "2be55f0e5505498297a419a678e2779f33809f262ddc44fce48f924ccbcfbaee",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v38-entry.sh.in",
+      "base": "recovery/managed-v38-entry.sh.in",
+      "rename": false,
+      "baseSha256": "558c3cae9aacd87f523b6593e30f6afd8d4badae03cf6830732b176e4bdd3866",
+      "outputSha256": "558c3cae9aacd87f523b6593e30f6afd8d4badae03cf6830732b176e4bdd3866",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v38-upgrade.sh.in",
+      "base": "recovery/managed-v38-upgrade.sh.in",
+      "rename": false,
+      "baseSha256": "9a9bfd5a19b0fb79fd35196c362c2e9f809613c85030d25740fb907bcf1aeb14",
+      "outputSha256": "9a9bfd5a19b0fb79fd35196c362c2e9f809613c85030d25740fb907bcf1aeb14",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v39-boot.sh.in",
+      "base": "recovery/managed-v38-boot.sh.in",
+      "rename": true,
+      "baseSha256": "4034504e5e78920ecbe0c1c6e9da9dc998b8c8eb5c48e8d6b7b095a075cbf0af",
+      "outputSha256": "c3bc428043788c04a47a3883c667b5b8da5a40bf0a9f4851164405955bf565ed",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v39-controller.sh.in",
+      "base": "recovery/managed-v38-controller.sh.in",
+      "rename": true,
+      "baseSha256": "2be55f0e5505498297a419a678e2779f33809f262ddc44fce48f924ccbcfbaee",
+      "outputSha256": "176a306b94ee25265307e4a95e4c39588c6395e834ccca65686f69d9cccb1cc0",
+      "edits": [
+        [
+          3096,
+          3213,
+          "  for item in 'carplay-handler-v39.log|managed-v39-handler.log' 'carplay-startup-v39.log|managed-v39-startup.log' 'carplay-events-v39.log|managed-v39-events.log' 'carplay-events-v39.previous.log|managed-v39-events.previous.log';do\n"
+        ]
+      ]
+    },
+    {
+      "path": "recovery/managed-v39-entry.sh.in",
+      "base": "recovery/managed-v38-entry.sh.in",
+      "rename": true,
+      "baseSha256": "558c3cae9aacd87f523b6593e30f6afd8d4badae03cf6830732b176e4bdd3866",
+      "outputSha256": "3a04c432f72cd79ad21f8e3233ec0632f19d3f514fdcd2904693c7728aebde20",
+      "edits": []
+    },
+    {
+      "path": "recovery/managed-v39-upgrade.sh.in",
+      "base": "recovery/managed-v38-upgrade.sh.in",
+      "rename": true,
+      "baseSha256": "9a9bfd5a19b0fb79fd35196c362c2e9f809613c85030d25740fb907bcf1aeb14",
+      "outputSha256": "92d890c48a665c6bfbfafa4873c908bec727a0e3fee73201717963890cf11444",
+      "edits": [
+        [
+          10,
+          90,
+          "# Matched V38 -> stock -> V39 transaction. Each phase verifies exact originals.\n"
+        ],
+        [
+          1027,
+          1648,
+          " if [ -e \"$BASE/.moi3-altscreen-managed-v38\" ] || [ -L \"$BASE/.moi3-altscreen-managed-v38\" ];then\n  echo 'V38 FOUND: executing matched stock-return phase before V39 install'\n  /bin/sh \"$USB/payload/restore-v38-for-upgrade.sh\"\n  matches \"$BASE/carplay.sh\" '@STARTUP_SHA@' && matches \"$BASE/carplay\" '@CARPLAY_SHA@' || { echo 'ABORT: V38 stock return did not complete';return 1; }\n  [ ! -e \"$BASE/.moi3-altscreen-managed-v38\" ] && ! systemctl is-active --quiet moi3-altscreen-managed-v38.service || { echo 'ABORT: old cleanup incomplete';return 1; }\n  echo 'V38 STOCK RETURN VERIFIED: originals restored; backups retained'\n"
+        ]
+      ]
+    },
+    {
+      "path": "recovery/report-copy-v34.h",
+      "base": "recovery/report-copy-v34.h",
+      "rename": false,
+      "baseSha256": "4cd62d3d93f876df02953349a9696da13c293e39b9b5363194e4142062575d73",
+      "outputSha256": "4cd62d3d93f876df02953349a9696da13c293e39b9b5363194e4142062575d73",
+      "edits": []
+    },
+    {
+      "path": "recovery/report-copy-v35.h",
+      "base": "recovery/report-copy-v35.h",
+      "rename": false,
+      "baseSha256": "d8722e5e0812e5bb49c647bcd71658d798f483213578b45679e39aa4528ed3a2",
+      "outputSha256": "d8722e5e0812e5bb49c647bcd71658d798f483213578b45679e39aa4528ed3a2",
+      "edits": []
+    },
+    {
+      "path": "recovery/report-copy-v36.h",
+      "base": "recovery/report-copy-v36.h",
+      "rename": false,
+      "baseSha256": "d8722e5e0812e5bb49c647bcd71658d798f483213578b45679e39aa4528ed3a2",
+      "outputSha256": "d8722e5e0812e5bb49c647bcd71658d798f483213578b45679e39aa4528ed3a2",
+      "edits": []
+    },
+    {
+      "path": "recovery/report-copy-v37.h",
+      "base": "recovery/report-copy-v37.h",
+      "rename": false,
+      "baseSha256": "d8722e5e0812e5bb49c647bcd71658d798f483213578b45679e39aa4528ed3a2",
+      "outputSha256": "d8722e5e0812e5bb49c647bcd71658d798f483213578b45679e39aa4528ed3a2",
+      "edits": []
+    },
+    {
+      "path": "recovery/report-copy-v38.h",
+      "base": "recovery/report-copy-v38.h",
+      "rename": false,
+      "baseSha256": "d8722e5e0812e5bb49c647bcd71658d798f483213578b45679e39aa4528ed3a2",
+      "outputSha256": "d8722e5e0812e5bb49c647bcd71658d798f483213578b45679e39aa4528ed3a2",
+      "edits": []
+    },
+    {
+      "path": "recovery/report-copy-v39.h",
+      "base": "recovery/report-copy-v38.h",
+      "rename": true,
+      "baseSha256": "d8722e5e0812e5bb49c647bcd71658d798f483213578b45679e39aa4528ed3a2",
+      "outputSha256": "d8722e5e0812e5bb49c647bcd71658d798f483213578b45679e39aa4528ed3a2",
+      "edits": []
+    },
+    {
+      "path": "recovery/resource-audit-v17.h",
+      "base": "recovery/resource-audit-v17.h",
+      "rename": false,
+      "baseSha256": "5c881df5155c0394eab8182f0eb0bb608cd6aa7f25b5a40687db84bec4e3178d",
+      "outputSha256": "5c881df5155c0394eab8182f0eb0bb608cd6aa7f25b5a40687db84bec4e3178d",
+      "edits": []
+    },
+    {
+      "path": "recovery/video-export-v16.h",
+      "base": "recovery/video-export-v16.h",
+      "rename": false,
+      "baseSha256": "fd9a5f53e6c30863f0ca593679e505755c5ecfae1d68758340615eb518f11e61",
+      "outputSha256": "fd9a5f53e6c30863f0ca593679e505755c5ecfae1d68758340615eb518f11e61",
+      "edits": []
+    },
+    {
+      "path": "tests/codec_fixture_utils.py",
+      "base": "tests/codec_fixture_utils.py",
+      "rename": false,
+      "baseSha256": "7bb84ecf6a7e679abea557bf19e80d21ec195302b00e0464a2887d2e7b80ffc3",
+      "outputSha256": "7bb84ecf6a7e679abea557bf19e80d21ec195302b00e0464a2887d2e7b80ffc3",
+      "edits": []
+    },
+    {
+      "path": "tests/managed-writer.c",
+      "base": "tests/managed-writer.c",
+      "rename": false,
+      "baseSha256": "ed64d4e0afa1a2e226f304bd3c00d20bb9474e71519a471c0e27b5827b96f5e8",
+      "outputSha256": "ed64d4e0afa1a2e226f304bd3c00d20bb9474e71519a471c0e27b5827b96f5e8",
+      "edits": []
+    },
+    {
+      "path": "tests/managed_fixture.py",
+      "base": "tests/managed_fixture.py",
+      "rename": false,
+      "baseSha256": "2c220913e0050c3f416152d83df2f085226eda9d9dc1051700fdc2f9a80e735d",
+      "outputSha256": "92509145cecda9c1fade4ad93fca4686ab7c08db2a354c5b01067214a4f86bdb",
+      "edits": [
+        [
+          255,
+          494,
+          " base=r/'lge/app_rw/smartlink/carplay';base.mkdir(parents=True);stage=base/'.moi3-altscreen-managed-v39';stage.mkdir();ram=r/'run/moi3-altscreen-map-v39';ram.mkdir(parents=True);data=r/'data/lge/smartlink/carplay';data.mkdir(parents=True)\n"
+        ],
+        [
+          939,
+          1199,
+          " (stage/'carplay-managed').write_text('managed executable');(stage/'altscreen_handler.so').write_text('managed library');(stage/'ENABLED').write_text('MOI3_MANAGED_V39\\n');(stage/'boot-status.txt').write_text('fixture\\n');(r/'native-active').write_text('yes')\n"
+        ],
+        [
+          1457,
+          1807,
+          " ctl=render((templates/'managed-v39-controller.sh.in').read_text(),values);(stage/'managed-controller.sh').write_text(ctl);values['CONTROLLER_SHA']=digest(stage/'managed-controller.sh')\n boot=render((templates/'managed-v39-boot.sh.in').read_text(),values);(stage/'managed-boot.sh').write_text(boot);values['BOOT_SHA']=digest(stage/'managed-boot.sh')\n"
+        ]
+      ]
+    },
+    {
+      "path": "tests/navtext-library.c",
+      "base": "tests/navtext-library.c",
+      "rename": false,
+      "baseSha256": "9745be9605aeea6028af08bad77d60112072607d62b5d95ab25902dffafeb05b",
+      "outputSha256": "ef0fe97444f2bdcc3593271edec43a898cdefb0c43a027fb6686713938886b86",
+      "edits": [
+        [
+          186,
+          233,
+          "#include \"../deploy-usb/payload/navtext-v39.h\"\n"
+        ]
+      ]
+    },
+    {
+      "path": "tests/test-adaptive-output.c",
+      "base": "tests/test-adaptive-output.c",
+      "rename": false,
+      "baseSha256": "f05a041840c5fe1c1cdc772c970076c341b6cc86149449dbd0123bede6a99231",
+      "outputSha256": "dbe37efb2314436e8e1195538d0a169709b2f30649e35ae8a649ce862fee30d4",
+      "edits": [
+        [
+          2241,
+          2297,
+          " transport_clock_v39 c={0};uint64_t pts,pcr,previous=0;\n"
+        ]
+      ]
+    },
+    {
+      "path": "tests/test-adaptive-policy.c",
+      "base": "tests/test-adaptive-policy.c",
+      "rename": false,
+      "baseSha256": "61b55983d2b764316f46eea537cc9c3ef58a32d20b6010da6bb9b14904162cec",
+      "outputSha256": "427232176644d6472cd282c5f24af356208d92206fbd61f25b827dcb73cd6a48",
+      "edits": [
+        [
+          39,
+          94,
+          "#include \"../deploy-usb/payload/adaptive-policy-v39.h\"\n"
+        ]
+      ]
+    },
+    {
+      "path": "tests/test-advertised-fps.py",
+      "base": "tests/test-advertised-fps.py",
+      "rename": false,
+      "baseSha256": "187d8e448f70b7b83002bc4894f903166096fd8903e7f36ea6a4af5538e731ba",
+      "outputSha256": "187d8e448f70b7b83002bc4894f903166096fd8903e7f36ea6a4af5538e731ba",
+      "edits": []
+    },
+    {
+      "path": "tests/test-async-receiver.c",
+      "base": "tests/test-async-receiver.c",
+      "rename": false,
+      "baseSha256": "0c175b00a0349e5b081652c07386122e2c7c7af2c2866ffbed7ebc9ed6737639",
+      "outputSha256": "0c175b00a0349e5b081652c07386122e2c7c7af2c2866ffbed7ebc9ed6737639",
+      "edits": []
+    },
+    {
+      "path": "tests/test-aux-refresh.c",
+      "base": "tests/test-aux-refresh.c",
+      "rename": false,
+      "baseSha256": "ab32c6a220e2d9ed4285180e86430a3d6dde1e0cb13d4a8d538eda24a7f14304",
+      "outputSha256": "ab32c6a220e2d9ed4285180e86430a3d6dde1e0cb13d4a8d538eda24a7f14304",
+      "edits": []
+    },
+    {
+      "path": "tests/test-handler.c",
+      "base": "tests/test-handler.c",
+      "rename": false,
+      "baseSha256": "6ca09ec43ae64d26e55c9a0bf06840178595995f7464e064a41194cb98758264",
+      "outputSha256": "6eaae82332927772075968c010920c9a7a1b4ff68334edb46fb46c976d3f8175",
+      "edits": [
+        [
+          5804,
+          5868,
+          "    transport_clock_v39 clock={0};uint64_t pts,pcr_ticks,value;\n"
+        ]
+      ]
+    },
+    {
+      "path": "tests/test-interframe.py",
+      "base": "tests/test-interframe.py",
+      "rename": false,
+      "baseSha256": "8c3f3edb49e1a705ce59a1061b6442668185c61558bcd10164472c15b0b6b662",
+      "outputSha256": "8c3f3edb49e1a705ce59a1061b6442668185c61558bcd10164472c15b0b6b662",
+      "edits": []
+    },
+    {
+      "path": "tests/test-layout.c",
+      "base": "tests/test-layout.c",
+      "rename": false,
+      "baseSha256": "ee6ee9efe7d2ba6aa055cd163b138811c7b6cbd575d3891aef3114068adea9f6",
+      "outputSha256": "ee6ee9efe7d2ba6aa055cd163b138811c7b6cbd575d3891aef3114068adea9f6",
+      "edits": []
+    },
+    {
+      "path": "tests/test-lease-v39.py",
+      "base": "tests/test-lease-v38.py",
+      "rename": true,
+      "baseSha256": "12ec87d5fb9f7105b6852c2ed737bb264cfc83012cb93010598d9338bc98c5e2",
+      "outputSha256": "4185433e29eabb3337de4ab19cbd30761c99d2dd5a2b26dee63c7953d3e5bd97",
+      "edits": []
+    },
+    {
+      "path": "tests/test-managed-guard.py",
+      "base": "tests/test-managed-guard.py",
+      "rename": false,
+      "baseSha256": "90d49cc9c6e1f6a13b29a5057f61f7032a5cd59297aa1df682b2951cfd8c47b8",
+      "outputSha256": "fd86e0f5e630afcf68466764c23ece4097b1e47129b39b4214cab38bd6d91e19",
+      "edits": [
+        [
+          246,
+          440,
+          " r=Path(tmp);ram=r/'run/moi3-altscreen-map-v39';ram.mkdir(parents=True);ref=r/'request';ref.write_bytes(b'AUTHENTICATED_H264_V39\\n');ref.chmod(0o640);os.setxattr(ref,'user.scope',b'lease-test')\n"
+        ],
+        [
+          480,
+          668,
+          "  run('pulse',lease,ref);data=lease.read_text().splitlines();assert data[0]=='AUTHENTICATED_H264_V39';deadline=int(data[1]);now=int(time.monotonic()*1000);assert 11000<deadline-now<=12000\n"
+        ],
+        [
+          800,
+          1018,
+          " before=lease.read_bytes();lease.unlink();lease.symlink_to(ref);bad=subprocess.run([helper,'pulse',lease,ref],capture_output=True);assert bad.returncode and ref.read_bytes()==b'AUTHENTICATED_H264_V39\\n';lease.unlink()\n"
+        ]
+      ]
+    },
+    {
+      "path": "tests/test-managed-install.py",
+      "base": "tests/test-managed-install.py",
+      "rename": false,
+      "baseSha256": "dbb4094089308dc9c9ce66d6e6495e6a5624c4e7a41cf7bbdcb894a2996d276f",
+      "outputSha256": "3879d77b7cc473ec8c2be8f7eac31bc93f4725f909a262c7996ddcd13615b86a",
+      "edits": [
+        [
+          2568,
+          2988,
+          "  (payload/'managed-controller.sh').write_text(render((templates/'managed-v39-controller.sh.in').read_text(),values));values['CONTROLLER_SHA']=digest(payload/'managed-controller.sh')\n  (payload/'managed-boot.sh').write_text(render((templates/'managed-v39-boot.sh.in').read_text(),values));values['BOOT_SHA']=digest(payload/'managed-boot.sh')\n  stage=base/'.moi3-altscreen-managed-v39';ram=r/'run/moi3-altscreen-map-v39'\n"
+        ],
+        [
+          3135,
+          3253,
+          "r=Path(ROOT);a=sys.argv[1:];scenario=os.environ.get('SCENARIO','roundtrip');unit='moi3-altscreen-managed-v39.service'\n"
+        ],
+        [
+          3710,
+          3804,
+          " if scenario!='controller-timeout':(r/'run/moi3-altscreen-map-v39/ready').write_text('READY')\n"
+        ],
+        [
+          3927,
+          4099,
+          " for name in ('altscreen-v39-encoder-ready',):(r/'data/lge/smartlink/carplay'/name).unlink(missing_ok=True)\n (r/'run/moi3-altscreen-map-v39/lease').unlink(missing_ok=True)\n"
+        ],
+        [
+          4941,
+          5067,
+          "  entry=r/'entry.sh';entry.write_text(render((templates/'managed-v39-entry.sh.in').read_text(),values));call('sh','-n',entry)\n"
+        ],
+        [
+          5160,
+          5275,
+          "   if scenario=='backup-conflict':b=usb/'managed-v39-stock-backup';b.mkdir();(b/'SCOPE.txt').write_text('unknown')\n"
+        ],
+        [
+          5303,
+          5355,
+          "   report=(usb/'managed-v39-setup.txt').read_text()\n"
+        ],
+        [
+          6171,
+          6265,
+          "   if scenario=='unknown-runtime-marker':(data/'altscreen-v39-expired').write_text('unknown')\n"
+        ],
+        [
+          7433,
+          7672,
+          "   (usb/'ALTSCREEN_MANAGED_INSTALL.txt').unlink();(usb/'ALTSCREEN_MANAGED_RESTORE.txt').write_text('RESTORE');restore=r/'restore.sh';restore.write_text(render((templates/'managed-v39-entry.sh.in').read_text(),dict(values,MODE='restore')))\n"
+        ],
+        [
+          8101,
+          8180,
+          "   call('sh',restore,env=env);report=(usb/'managed-v39-setup.txt').read_text()\n"
+        ],
+        [
+          8828,
+          9198,
+          "   assert not stage.exists() and list(base.glob('.moi3-altscreen-managed-v39-backup-*'))\n   if scenario=='modified-installed-asset':assert any(x.read_text()=='unrecognized modified library' for x in base.glob('.moi3-altscreen-managed-v39-backup-*/altscreen_handler.so'))\n   call('sh',restore,env=env);assert 'ALREADY STOCK:' in (usb/'managed-v39-setup.txt').read_text()\n"
+        ]
+      ]
+    },
+    {
+      "path": "tests/test-managed-lease.c",
+      "base": "tests/test-managed-lease.c",
+      "rename": false,
+      "baseSha256": "d960d491636a1f4b128b3ce9e6dde717e1504fb7f314229cb72621a7d485f50b",
+      "outputSha256": "66500a08fa3662a0af29cce308d377b5146a16cb55e3d052696a5d0d3954fa1f",
+      "edits": [
+        [
+          486,
+          536,
+          "#include \"../deploy-usb/payload/frame-gate-v39.h\"\n"
+        ]
+      ]
+    },
+    {
+      "path": "tests/test-managed-systemd.py",
+      "base": "tests/test-managed-systemd.py",
+      "rename": false,
+      "baseSha256": "8a5228776fc207fe30121ce45d79a00d8f52e58e1bea17df8b6771fff786b7de",
+      "outputSha256": "8a5228776fc207fe30121ce45d79a00d8f52e58e1bea17df8b6771fff786b7de",
+      "edits": []
+    },
+    {
+      "path": "tests/test-managed-upgrade.py",
+      "base": "tests/test-managed-upgrade.py",
+      "rename": false,
+      "baseSha256": "fdf8f7fd84de330c430ff52875c9a65a88e5a073dbadc9bee20764cf8fc5714d",
+      "outputSha256": "40bf771c4467139ac980e259b3676a2799cc4eebed0ecdf4f47da9e4b4b41d42",
+      "edits": [
+        [
+          2087,
+          2195,
+          "r=Path(ROOT);a=sys.argv[1:];unit=a[-1];version='v38' if 'v38' in unit else 'v39';flag=r/(version+'-active')\n"
+        ],
+        [
+          4576,
+          4668,
+          "  old_stage=base/'.moi3-altscreen-managed-v38';new_stage=base/'.moi3-altscreen-managed-v39'\n"
+        ],
+        [
+          4675,
+          5802,
+          "   old=prepare('v38',guard31);entry=root/'old-install';entry.write_text(render((templates/'managed-v38-entry.sh.in').read_text(),old));call('sh',entry,env=env);assert (old_stage/'ENABLED').exists();call('sh',payload/'managed-boot.sh',env=env);assert digest(base/'carplay')==old['PATCH_SHA']\n   new=prepare('v39',guard32);(payload/'managed-install.sh').write_text(render((templates/'managed-v39-entry.sh.in').read_text(),new));prior=render((templates/'managed-v38-entry.sh.in').read_text(),dict(old,MODE='restore')).replace('restore) MARKER=ALTSCREEN_MANAGED_RESTORE.txt','restore) MARKER=ALTSCREEN_MANAGED_INSTALL.txt').replace('$USB/payload/file-guard','$USB/payload/v38-file-guard');(payload/'restore-v38-for-upgrade.sh').write_text(prior);shutil.copyfile(guard31,payload/'v38-file-guard')\n   check_paths=[str(p.relative_to(usb)) for p in payload.iterdir() if p.is_file()]+['ALTSCREEN_MANAGED_INSTALL.txt'];checks='\\n'.join(n+'|'+digest(usb/n) for n in check_paths);wrapper=root/'upgrade';wrapper.write_text(render((templates/'managed-v39-upgrade.sh.in').read_text(),dict(new,PAYLOAD_CHECKS=checks)));call('sh','-n',wrapper)\n"
+        ],
+        [
+          5895,
+          5983,
+          "   if scenario=='corrupt-prior-helper':(payload/'v38-file-guard').write_text('corrupt')\n"
+        ],
+        [
+          6337,
+          6727,
+          "    call('/usr/bin/umount',base/'carplay');shutil.rmtree(root/'run');(root/'run').mkdir();(root/'v38-active').unlink();(base/'carplay.sh').write_bytes(original_start);(old_stage/'ENABLED').unlink();(root/'native-active').unlink()\n    if scenario=='updater-residue':(root/'run/moi3-altscreen-map-v38').mkdir()\n   call('sh',wrapper,env=env);report=(usb/'managed-v39-upgrade.txt').read_text()\n"
+        ],
+        [
+          7318,
+          7412,
+          "    print('PASS: upgrade '+scenario+' refuses safely without arming incomplete V39');continue\n"
+        ],
+        [
+          7662,
+          7897,
+          "   assert list(base.glob('.moi3-altscreen-managed-v38-backup-*'));assert (usb/'managed-v38-stock-backup/factory-carplay').read_bytes()==original_binary and (usb/'managed-v39-stock-backup/factory-carplay').read_bytes()==original_binary\n"
+        ],
+        [
+          8060,
+          8822,
+          "   (usb/'ALTSCREEN_MANAGED_INSTALL.txt').unlink();(usb/'ALTSCREEN_MANAGED_RESTORE.txt').write_text('RESTORE');restore=root/'new-restore';restore.write_text(render((templates/'managed-v39-entry.sh.in').read_text(),dict(new,MODE='restore')));call('sh',restore,env=env)\n   assert 'OPERATION COMPLETE' in (usb/'managed-v39-setup.txt').read_text();assert (base/'carplay.sh').read_bytes()==original_start and (base/'carplay').read_bytes()==original_binary and meta(base/'carplay.sh')==original_meta and meta(base/'carplay')==binary_meta;assert not new_stage.exists() and not (root/'unsafe-start').exists()\n   print('PASS: actual V38 install/bind -> V38 stock return -> V39 install/bind -> V39 stock return; exact originals/metadata and both offline backups retained')\n"
+        ]
+      ]
+    },
+    {
+      "path": "tests/test-map-v39-boot.py",
+      "base": "tests/test-map-v38-boot.py",
+      "rename": true,
+      "baseSha256": "472895a372032e527ccfb0508ea7e6e60ed1f826274e33c2103c350e3d70cd25",
+      "outputSha256": "c58dce4c11191eebddc525f4e26d8e677875e79e7921590be860dcf692bdc952",
+      "edits": []
+    },
+    {
+      "path": "tests/test-map-v39-export.py",
+      "base": "tests/test-map-v38-export.py",
+      "rename": true,
+      "baseSha256": "fd5b04c036815755f5abdce3bb27e2e6639cd067f82a9ed43048951ba119a2a9",
+      "outputSha256": "d7e7a043f7e2468ea7c4b5c1531ae0a36dcaaf4fbb5fb82ab3e89d39435ab2f0",
+      "edits": []
+    },
+    {
+      "path": "tests/test-marker-wire.c",
+      "base": "tests/test-marker-wire.c",
+      "rename": false,
+      "baseSha256": "65b53015c44671a99ed67f92874ff7fd9191e24d2113eb71e8000fc9e7500fb1",
+      "outputSha256": "65b53015c44671a99ed67f92874ff7fd9191e24d2113eb71e8000fc9e7500fb1",
+      "edits": []
+    },
+    {
+      "path": "tests/test-marker-wire.py",
+      "base": "tests/test-marker-wire.py",
+      "rename": false,
+      "baseSha256": "e8a99186ca27f519c051efc4fcae151c9f7fcb92c0c960ad2906472c7e231e1c",
+      "outputSha256": "15005ee11c4a276aaa69d08d0cbb07bbfebfaa1483fac9323190060721c04f94",
+      "edits": [
+        [
+          792,
+          968,
+          " print('PASS: V35/V39 production wire images differ ONLY by RAI on six dependent-picture starts; all payload, clocks, datagram boundaries, sequence and other flags identical')\n"
+        ]
+      ]
+    },
+    {
+      "path": "tests/test-navtext.c",
+      "base": "tests/test-navtext.c",
+      "rename": false,
+      "baseSha256": "3d2de1bb2874e980c20f99e331b7e9b7010bd154c33a05f5644e0a8335c31a64",
+      "outputSha256": "84e5c4ccfd21b85982bf859f5f225b8a62ce02e3b03335ba0446fae2f821f8fc",
+      "edits": [
+        [
+          1167,
+          1273,
+          " assert(argc==2);int filter=atoi(argv[1]),client,peer;const char *path=\"/tmp/moi3-navtext-v39-test.sock\";\n"
+        ],
+        [
+          1651,
+          1792,
+          " path=\"/tmp/moi3-navtext-v39-other.sock\";channel(path,&client,&peer);trial(client,peer,100,1,1000,0);close(client);close(peer);unlink(path);\n"
+        ]
+      ]
+    },
+    {
+      "path": "tests/test-output-health.c",
+      "base": "tests/test-output-health.c",
+      "rename": false,
+      "baseSha256": "4bb5e9f8cc1e1ec5aa8d2fb20b13aa1f7de11704b7b42f1a73fddbe8f5a4b4fe",
+      "outputSha256": "e1f8dc2dd15fd5f11ad5f39fe4d4031fc59016bb9a44c53b8a30012f79a83423",
+      "edits": [
+        [
+          39,
+          92,
+          "#include \"../deploy-usb/payload/output-health-v39.h\"\n"
+        ]
+      ]
+    },
+    {
+      "path": "tests/test-pacing-oversleep.c",
+      "base": "tests/test-pacing-oversleep.c",
+      "rename": false,
+      "baseSha256": "e52db73fa279257874e12420b64dfe1fbd90e386822e6b831c7899b2b84d77bb",
+      "outputSha256": "54f9b7dc262b9b56c011d9d534f5ab3b88f788c79f2250983c60f70c3cf03a53",
+      "edits": [
+        [
+          2193,
+          2328,
+          " printf(\"PASS: V39 preserves baseline recovery for pathological repeated sleeps; partial %zu-byte picture, %u datagrams\\n\",size,sent);\n"
+        ]
+      ]
+    },
+    {
+      "path": "tests/test-packet-audit-v39.py",
+      "base": "tests/test-packet-audit-v38.py",
+      "rename": true,
+      "baseSha256": "430c611ffe9b2f8aea2541758d2d5cb90b0c46b4fa116e0ed13b1edb94e0a2ae",
+      "outputSha256": "430c611ffe9b2f8aea2541758d2d5cb90b0c46b4fa116e0ed13b1edb94e0a2ae",
+      "edits": []
+    },
+    {
+      "path": "tests/test-packet-detail.c",
+      "base": "tests/test-packet-detail.c",
+      "rename": false,
+      "baseSha256": "540cf52b438a597a2accb43ecde03089c945cc16f9339d25ab1a11b674b1f403",
+      "outputSha256": "d7c5fb9827a88869480fb0aa04f2b2cd319461763fa4bcf71ba8bc89aecbe9be",
+      "edits": [
+        [
+          26,
+          68,
+          "#include \"../recovery/packet-audit-v39.c\"\n"
+        ]
+      ]
+    },
+    {
+      "path": "tests/test-packet-pacer-network.c",
+      "base": "tests/test-packet-pacer-network.c",
+      "rename": false,
+      "baseSha256": "e83e5f03ea9f71452ec91fc79a3b1416cc5e285eef121007b3c09375fb53bc6c",
+      "outputSha256": "e83e5f03ea9f71452ec91fc79a3b1416cc5e285eef121007b3c09375fb53bc6c",
+      "edits": []
+    },
+    {
+      "path": "tests/test-packet-pacer.c",
+      "base": "tests/test-packet-pacer.c",
+      "rename": false,
+      "baseSha256": "da3703c54e1e82cc2a87580aac6e4c69e350eeb91b56a2ef0d60acc69f9637b1",
+      "outputSha256": "da3703c54e1e82cc2a87580aac6e4c69e350eeb91b56a2ef0d60acc69f9637b1",
+      "edits": []
+    },
+    {
+      "path": "tests/test-portable-sender.c",
+      "base": "tests/test-portable-sender.c",
+      "rename": false,
+      "baseSha256": "3efa8060b491255d47b962ef5cde5a1c4b579fd1cfef953e30573577fbbaf7ef",
+      "outputSha256": "4c59d80b38702ff556985897b0e1c690df24de0e3fd77eb5f42afbc25791b175",
+      "edits": [
+        [
+          0,
+          75,
+          "/* Runs the actual V39 clock/pacer headers with a deterministic scheduler.\n"
+        ],
+        [
+          859,
+          966,
+          "#include \"../deploy-usb/payload/packet-pacer-v39.h\"\n#include \"../deploy-usb/payload/transport-clock-v39.h\"\n"
+        ],
+        [
+          1583,
+          1736,
+          " for(unsigned i=1;i<sent;i++)assert(send_times[i]>=send_times[i-1]);\n if(count>1)assert(send_times[count-1]-send_times[0]>=(uint64_t)(count>8?count-8:0)*570);\n"
+        ],
+        [
+          2280,
+          2332,
+          " transport_clock_v39 c={0};uint64_t pts,pcr,last=0;\n"
+        ]
+      ]
+    },
+    {
+      "path": "tests/test-rate-network.c",
+      "base": "tests/test-rate-network.c",
+      "rename": false,
+      "baseSha256": "f7e4a2853f0fc2d2d8875387a38800c7a151cd7ebd39bad91d6de4d55784df2d",
+      "outputSha256": "25e8c5a3906a3e7353dc99f08b8a204e8b16690e39f708f1c1f27bd4fdcab625",
+      "edits": [
+        [
+          337,
+          389,
+          "#include \"../deploy-usb/payload/packet-pacer-v39.h\"\n"
+        ],
+        [
+          2225,
+          2311,
+          " uint64_t elapsed=times[COUNT-1]-times[0];assert(elapsed>=108000000);unsigned peak=0;\n"
+        ],
+        [
+          2424,
+          2582,
+          " assert(peak<=52);printf(\"PASS: actual kernel timestamps,200/200 datagrams, span%.3fms, peak%u/25ms; 16Mbps nominal floor with bounded8packet catchup\\n\",elapsed/1000000.0,peak);\n"
+        ]
+      ]
+    },
+    {
+      "path": "tests/test-report-copy.py",
+      "base": "tests/test-report-copy.py",
+      "rename": false,
+      "baseSha256": "efd8a7b757304aefeed0e101166dd21ff0541f8f807130c36fedcd71e32269ae",
+      "outputSha256": "efd8a7b757304aefeed0e101166dd21ff0541f8f807130c36fedcd71e32269ae",
+      "edits": []
+    },
+    {
+      "path": "tests/test-report-fat32.py",
+      "base": "tests/test-report-fat32.py",
+      "rename": false,
+      "baseSha256": "1cada330ba213b628c6a619a96d54808bc356f8b5bdfae2bbc720b740172a5a2",
+      "outputSha256": "d6a5c2bf8d141b06361de19f525bffd30dec6ee0d5c6fbe6157068916578f069",
+      "edits": [
+        [
+          2197,
+          2310,
+          "    name='managed-v39-'+suffix;payload=(f'synthetic report generation={i} kind={suffix}\\n'.encode()* (100+i*40))\n"
+        ]
+      ]
+    },
+    {
+      "path": "tests/test-runtime-unit-recovery.py",
+      "base": "tests/test-runtime-unit-recovery.py",
+      "rename": false,
+      "baseSha256": "2165c8d3ec87ee149ddf77c08d88b114b0de60c7f78a65fdc64a913399fa4ee0",
+      "outputSha256": "4e5e9fec4778da3cdae29709ca89854ff0ba15b6509aae7f15a81c45e570af4f",
+      "edits": [
+        [
+          0,
+          90,
+          "\"\"\"Reproduce missing crash cleanup using the unchanged V39 collector and real systemd.\"\"\"\n"
+        ],
+        [
+          1112,
+          1293,
+          " token=b'AUTHENTICATED_H264_V39\\n';request=data/'altscreen-v39-frame-ready';grant=data/'altscreen-v39-encoder-ready';expired=data/'altscreen-v39-expired';request.write_bytes(token)\n"
+        ]
+      ]
+    },
+    {
+      "path": "tests/test-sender-queue.c",
+      "base": "tests/test-sender-queue.c",
+      "rename": false,
+      "baseSha256": "ad4df2b0e05fd19fb29da1e2d2628806726421f6ae6a2428a1710e719c582d0a",
+      "outputSha256": "4f661953c317b9cc156ed8368ba44bc3a71235fb3b46b8c1d5d9ceaae2eb6500",
+      "edits": [
+        [
+          102,
+          154,
+          "#include \"../deploy-usb/payload/sender-queue-v39.h\"\n"
+        ]
+      ]
+    },
+    {
+      "path": "tests/test-transport-decode.py",
+      "base": "tests/test-transport-decode.py",
+      "rename": false,
+      "baseSha256": "50d544b6a93e6649485e061569ed63b07ba90899c29c4c8befb35ce1e10e622c",
+      "outputSha256": "50d544b6a93e6649485e061569ed63b07ba90899c29c4c8befb35ce1e10e622c",
+      "edits": []
+    },
+    {
+      "path": "tests/test-transport-repair.c",
+      "base": "tests/test-transport-repair.c",
+      "rename": false,
+      "baseSha256": "2f8fb9f8539a15d26d3470b9098d5978e7ddbfd5a1092ce60002e4623269cae1",
+      "outputSha256": "f6bb3b76a4ea64668c4889b459ca2227f2d4aae78c0a7f4f71fe368e0f9ca78b",
+      "edits": [
+        [
+          4108,
+          4198,
+          " reset();char stale[]=\"/tmp/v39-stale-XXXXXX\";assert(mkdtemp(stale));g_handoff_started=0;\n"
+        ]
+      ]
+    },
+    {
+      "path": "tests/test-v31-policy.c",
+      "base": "tests/test-v31-policy.c",
+      "rename": false,
+      "baseSha256": "3f7e3bbdcf81e8770ea79ce25d46df8e46fb96616772db819a75d7ec96f6512f",
+      "outputSha256": "2f4697c2b9863d02bf31ac89c5276124ef52c8eef25e36eb77a1f1955cac8842",
+      "edits": [
+        [
+          967,
+          1005,
+          "#define transport_clock_v39 new_clock\n"
+        ],
+        [
+          1220,
+          1275,
+          "#include \"../deploy-usb/payload/transport-clock-v39.h\"\n"
+        ],
+        [
+          1972,
+          2095,
+          " puts(\"PASS: V31/V39 source clock, deadlines, PTS/PCR and fault outcomes identical; batching tested separately\");return 0;\n"
+        ]
+      ]
+    },
+    {
+      "path": "implementation/build-managed-v39-packages.ps1",
+      "base": "implementation/build-managed-v38-packages.ps1",
+      "rename": true,
+      "baseSha256": "832c77af31f890e703fd5a21c427a1ed4ff99ffeae28cdee9ab954994030fee5",
+      "outputSha256": "371ccd97136e6579093f279448c1e9b68191ab00f40d97820f76b8b3b8397b58",
+      "edits": [
+        [
+          2057,
+          2142,
+          "$recovery=Join-Path $PSScriptRoot '../firmware-audit/v39-bounded-catchup/recovery'\n"
+        ],
+        [
+          4970,
+          5125,
+          "if($priorManifest.format -ne 'moi3-altscreen-managed-v38' -or $priorRestoreManifest.operation -ne 'restore'){throw 'Expected matched V38 source packages'}\n"
+        ],
+        [
+          5848,
+          6042,
+          "$priorEntry=$priorEntry.Replace('restore) MARKER=ALTSCREEN_MANAGED_RESTORE.txt','restore) MARKER=ALTSCREEN_MANAGED_INSTALL.txt').Replace('$USB/payload/file-guard','$USB/payload/v38-file-guard')\n"
+        ],
+        [
+          7543,
+          7654,
+          "  $files['payload/v38-file-guard']=$priorGuard\n  $files['payload/restore-v38-for-upgrade.sh']=$priorEntryBytes\n"
+        ],
+        [
+          8380,
+          8458,
+          "and return to normal mode. A recognized V38 installation is returned to stock\n"
+        ]
+      ]
+    },
+    {
+      "path": "implementation/verify-managed-v39-packages.py",
+      "base": "implementation/verify-managed-v38-packages.py",
+      "rename": true,
+      "baseSha256": "d44463ac4f9c248ba211957cd4786d24ce99a18e9a4c69daf742d4d40e330d3a",
+      "outputSha256": "62b1401b3db38a93bef7913d027f961b84eda4224ec8408f05e16e7d19486396",
+      "edits": [
+        [
+          223,
+          335,
+          " s=(root/'firmware-audit/v39-bounded-catchup/recovery'/name).read_text(encoding='utf-8').replace('@ROOT@','')\n"
+        ],
+        [
+          1692,
+          1738,
+          "    prior=root/'firmware-audit/V38-USB-READY'\n"
+        ],
+        [
+          1959,
+          2425,
+          "    derived=original.decode().replace('restore) MARKER=ALTSCREEN_MANAGED_RESTORE.txt','restore) MARKER=ALTSCREEN_MANAGED_INSTALL.txt').replace('$USB/payload/file-guard','$USB/payload/v38-file-guard').encode()\n    assert z.read('payload/restore-v38-for-upgrade.sh')==derived and digest(derived)==m['upgradeFrom']['derivedRestoreEntrySha256']\n    assert z.read('payload/v38-file-guard')==old_guard and digest(old_guard)==m['upgradeFrom']['factoryHashes']['GUARD_SHA']\n"
+        ],
+        [
+          3540,
+          3698,
+          "    candidates=[root/'firmware-audit/v39-bounded-catchup/source'/name,root/'firmware-audit/v39-bounded-catchup/recovery'/name,root/'implementation'/name]\n"
+        ]
+      ]
+    },
+    {
+      "path": "implementation/prepare-managed-v39-usb.ps1",
+      "base": "implementation/prepare-managed-v38-usb.ps1",
+      "rename": true,
+      "baseSha256": "d4edaa878a3a46c0eafb7d5f82b13def3caa6f1e099a673d44537af5a40dc86a",
+      "outputSha256": "bce8f79b6a6dff3207435595997a09cfb91e8ef3a4fbaeaa5139f898da8ebb25",
+      "edits": [
+        [
+          577,
+          702,
+          "if($old.format -notin @('moi3-altscreen-managed-v38','moi3-altscreen-managed-v39')){throw 'Expected matched V31 or V39 USB'}\n"
+        ]
+      ]
+    }
+  ],
+  "extras": [
+    {
+      "path": "deploy-usb/payload/event-journal-v39.h",
+      "content": "/* Sparse two-generation event journal. No route text, video, keys or IDs.\n * Caller holds g_log_mutex. At most 2x64KiB; persistent across normal boots. */\n#ifndef EVENT_JOURNAL_V39_H\n#define EVENT_JOURNAL_V39_H\n#ifndef EVENT_JOURNAL_PATH\n#define EVENT_JOURNAL_PATH \"/data/lge/smartlink/carplay/carplay-events-v39.log\"\n#define EVENT_JOURNAL_PRIOR \"/data/lge/smartlink/carplay/carplay-events-v39.previous.log\"\n#endif\n#if defined(__aarch64__) && defined(__GLIBC__)\n/* MU0841 glibc2.23 exposes __fxstat, not the newer standalone fstat ABI. */\nextern int __fxstat(int,int,struct stat *);\nstatic int journal_fstat(int fd,struct stat *st){return __fxstat(0,fd,st);}\n#else\nstatic int journal_fstat(int fd,struct stat *st){return fstat(fd,st);}\n#endif\nstatic void event_journal_write(const char *tag,const char *body,time_t epoch,const struct tm *wall,uint64_t mono){\n const char *path=EVENT_JOURNAL_PATH;\n const char *prior=EVENT_JOURNAL_PRIOR;\n int fd=open(path,O_WRONLY|O_APPEND|O_CREAT|O_CLOEXEC|O_NOFOLLOW|O_NONBLOCK,0600);\n if(fd<0)return;\n struct stat st;if(journal_fstat(fd,&st)||!S_ISREG(st.st_mode)||st.st_nlink!=1){close(fd);return;}\n if(st.st_size>=65536){close(fd);if(rename(path,prior))return;fd=open(path,O_WRONLY|O_APPEND|O_CREAT|O_CLOEXEC|O_NOFOLLOW|O_NONBLOCK,0600);if(fd<0)return;if(journal_fstat(fd,&st)||!S_ISREG(st.st_mode)||st.st_nlink!=1){close(fd);return;}}\n char date[64],line[1400];if(!strftime(date,sizeof(date),\"%Y-%m-%dT%H:%M:%S%z\",wall)){close(fd);return;}\n int n=snprintf(line,sizeof(line),\"[%s] [epoch=%lld] [monoMs=%llu] [%s] %s\\n\",date,(long long)epoch,(unsigned long long)mono,tag,body);\n if(n>0&&(size_t)n<sizeof(line)){ssize_t wrote=write(fd,line,(size_t)n);(void)wrote;}\n close(fd);\n}\n#endif\n",
+      "outputSha256": "36e56979679442afe5298eaecad857d89582910270a030da286bcf2f3fb81373"
+    },
+    {
+      "path": "tests/test-event-journal.c",
+      "content": "#define _GNU_SOURCE\n#include <stdio.h>\n#include <stdint.h>\n#include <stdlib.h>\n#include <string.h>\n#include <time.h>\n#include <unistd.h>\n#include <fcntl.h>\n#include <sys/stat.h>\n#include <assert.h>\n#define EVENT_JOURNAL_PATH \"/tmp/moi3-v39-journal-test/current\"\n#define EVENT_JOURNAL_PRIOR \"/tmp/moi3-v39-journal-test/previous\"\n#include \"../deploy-usb/payload/event-journal-v39.h\"\nint main(void){\n assert(!mkdir(\"/tmp/moi3-v39-journal-test\",0700));\n time_t epoch=1796400000;struct tm wall;assert(gmtime_r(&epoch,&wall));\n for(unsigned i=0;i<2000;i++)event_journal_write(\"QUEUE_RESET\",\"reason=1 ageUs=2000020 liveItems=60 liveBytes=4000000\",epoch,&wall,i);\n struct stat a,b;assert(!stat(EVENT_JOURNAL_PATH,&a)&&!stat(EVENT_JOURNAL_PRIOR,&b));assert(a.st_size<67000&&b.st_size<67000);\n FILE *f=fopen(EVENT_JOURNAL_PATH,\"r\");assert(f);char line[1400];assert(fgets(line,sizeof(line),f));fclose(f);assert(strstr(line,\"epoch=\")&&strstr(line,\"monoMs=\")&&strstr(line,\"QUEUE_RESET\"));\n assert(!unlink(EVENT_JOURNAL_PATH));assert(!symlink(EVENT_JOURNAL_PRIOR,EVENT_JOURNAL_PATH));\n event_journal_write(\"INIT\",\"refused symlink\",epoch,&wall,0);struct stat c;assert(!stat(EVENT_JOURNAL_PRIOR,&c)&&c.st_size==b.st_size);\n assert(!unlink(EVENT_JOURNAL_PATH));assert(!unlink(EVENT_JOURNAL_PRIOR));assert(!rmdir(\"/tmp/moi3-v39-journal-test\"));\n puts(\"PASS: bounded two-generation journal, dated epoch/monotonic anchors, preserved prior generation, symlink refused\");return 0;\n}\n",
+      "outputSha256": "d921503fdca20eaf0fe14b262f791f959a5709448848617f4325b3132303e2f8"
+    },
+    {
+      "path": "tests/test-scheduler-throughput.c",
+      "content": "/* Sustained below-capacity input with a 1ms scheduler quantum. Runs our\n * production pacer, not firmware. The older implementation accumulates lag. */\n#include <assert.h>\n#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <errno.h>\n#include <time.h>\nstatic uint64_t now_us=1000000, first, last, recent[128];\nstatic unsigned packets,peak;\n#ifndef QUANTUM_US\n#define QUANTUM_US 1000\n#endif\nstatic int fake_clock(int id,struct timespec *t){(void)id;t->tv_sec=now_us/1000000;t->tv_nsec=now_us%1000000*1000;return 0;}\nstatic int fake_poll(void *p,unsigned n,const struct timespec *t,const void *m){(void)p;(void)n;(void)m;uint64_t wait=t->tv_sec*1000000+t->tv_nsec/1000;now_us+=((wait+QUANTUM_US-1)/QUANTUM_US)*QUANTUM_US;return 0;}\nstatic int sender_output_permitted(void){return 1;}\n#define clock_gettime fake_clock\n#define ppoll fake_poll\n#ifdef BASELINE\n#ifndef BASELINE_HEADER\n#define BASELINE_HEADER \"../../v38-rate-and-guidance/source/packet-pacer-v38.h\"\n#endif\n#include BASELINE_HEADER\n#else\n#include \"../deploy-usb/payload/packet-pacer-v39.h\"\n#endif\n#undef ppoll\n#undef clock_gettime\nstatic int emit(const uint8_t *p,size_t n){(void)p;assert(n==1140);if(!packets)first=now_us;last=now_us;recent[packets++%128]=now_us;unsigned density=0;for(unsigned i=0;i<(packets<128?packets:128);i++)if(now_us-recent[i]<25000)density++;if(density>peak)peak=density;now_us+=5;return 0;}\nint main(void){uint8_t b[1140]={0};uint64_t start=now_us,maxlag=0;\n for(unsigned frame=0;frame<900;frame++){\n  uint64_t arrival=start+(uint64_t)frame*33333;if(now_us<arrival)now_us=arrival;\n  if(now_us-arrival>maxlag)maxlag=now_us-arrival;\n  assert(!packet_pacer_begin());g_packet_pacer.clock_step_us=33333;\n  for(unsigned i=0;i<40;i++)assert(!packet_pacer_buffer(b,sizeof(b)));\n  assert(!packet_pacer_drain(emit));\n }\n printf(\"scheduler quantum%uus,900pictures,36000datagrams, max backlog=%lluus, peak=%u/25ms\\n\",QUANTUM_US,(unsigned long long)maxlag,peak);\n#ifdef BASELINE\n assert(maxlag>2000000);\n#else\n assert(maxlag<200000);assert(peak<=52);\n#endif\n packet_pacer_reset();return 0;\n}\n",
+      "outputSha256": "0d4a1bb384f523358e3ec2e95c3c525f06b255ebb7ec3f5a7626c1bda04bb5bd"
+    }
+  ]
+}
