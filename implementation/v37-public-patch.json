@@ -780,8 +780,24 @@
       "base": "tests/test-async-receiver.c",
       "rename": false,
       "baseSha256": "966940351a4b345f5d88dc04e245ea79098a339e2bc3f8fbd753b5021f47d8e5",
-      "outputSha256": "966940351a4b345f5d88dc04e245ea79098a339e2bc3f8fbd753b5021f47d8e5",
-      "edits": []
+      "outputSha256": "0c175b00a0349e5b081652c07386122e2c7c7af2c2866ffbed7ebc9ed6737639",
+      "edits": [
+        [
+          4101,
+          4354,
+          " uint64_t began=stream_queue_now();for(int i=0;i<32;i++)message(client,K_SCREEN_VIDEO_FRAME,pframe,sizeof(pframe));\n for(int i=0;i<100&&g_received_frames<33;i++)usleep(1000);\n int drained=g_received_frames==33;uint64_t elapsed=stream_queue_now()-began;\n"
+        ],
+        [
+          4473,
+          4622,
+          " assert(drained&&elapsed<100000);wait_completed(34);shutdown(client,SHUT_RDWR);close(client);assert(pthread_join(receiver,NULL)==0);close(listener);\n"
+        ],
+        [
+          4744,
+          4926,
+          " printf(\"PASS: actual TCP receiver decrypted/queued32 more pictures during blocked sender in%llu us; sender joined and socket released on disconnect\\n\",(unsigned long long)elapsed);\n"
+        ]
+      ]
     },
     {
       "path": "tests/test-aux-refresh.c",
