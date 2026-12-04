@@ -9,7 +9,7 @@
       "base": "deploy-usb/payload/altscreen_handler.c",
       "rename": false,
       "baseSha256": "f3b551150e26669c8fddc5943e86ca2d9f20389cdeeb5d45b7781a0976f9eb4a",
-      "outputSha256": "92e474126ed546606dabb784aa932bbf12bc367ab175ddb8c38d347126a84744",
+      "outputSha256": "004e56f9ad3b4a1eee2e30b928e4652adefb7cf9af5be19500f2489a0faf47e4",
       "edits": [
         [
           0,
@@ -175,6 +175,16 @@
           50022,
           50051,
           "#include \"aux-refresh-v37.h\"\n"
+        ],
+        [
+          54780,
+          54780,
+          "    /* Cancellation belongs to the preceding connection. Clear it only after\n     * accepting this live session under the same lock as receiver teardown. */\n    atomic_store(&g_output_cancelled,0);\n"
+        ],
+        [
+          55080,
+          55205,
+          "    log_msg(\"SENDER\",\"Adaptive worker active; queue8MiB/64items, initial prefill300ms, hard backlog2s, complete-picture16Mbps pacing\");\n"
         ],
         [
           58668,
