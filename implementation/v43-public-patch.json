@@ -891,24 +891,8 @@
       "base": "tests/codec_fixture_utils.py",
       "rename": false,
       "baseSha256": "7bb84ecf6a7e679abea557bf19e80d21ec195302b00e0464a2887d2e7b80ffc3",
-      "outputSha256": "b9f178db1786e00f0ad9ab46682d205a0bee33fda75c3ab515f0cb63f3b7b695",
-      "edits": [
-        [
-          351,
-          492,
-          " c=av.CodecContext.create('libx264','w');c.width=1280;c.height=480;c.pix_fmt='yuv430p';c.time_base=Fraction(1,fps);c.framerate=Fraction(fps)\n"
-        ],
-        [
-          774,
-          848,
-          "  f=av.VideoFrame(1280,480,'yuv430p');f.pts=i;f.time_base=Fraction(1,fps)\n"
-        ],
-        [
-          1395,
-          1448,
-          "   f=f.reformat(format='yuv430p');h=hashlib.sha256()\n"
-        ]
-      ]
+      "outputSha256": "7bb84ecf6a7e679abea557bf19e80d21ec195302b00e0464a2887d2e7b80ffc3",
+      "edits": []
     },
     {
       "path": "tests/managed-writer.c",
