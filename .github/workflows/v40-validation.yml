@@ -10,7 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 0400a948483631227b30bdac8a46ad8904d8562b
+          ref: 3f8ade08c5416d6d580a25c67ea34e8a40e41b88
           persist-credentials: false
       - name: Reproduce source from the already-public V35 tree
         run: |
@@ -32,6 +32,8 @@ jobs:
           /tmp/journal
           gcc -O1 -g -fsanitize=address,undefined tests/test-wheel-zoom.c -ldl -pthread -o /tmp/zoom
           /tmp/zoom
+          gcc -O1 -g -fsanitize=address,undefined tests/test-wheel-rsi.c -ldl -pthread -o /tmp/wheel-rsi
+          python3 tests/test-wheel-rsi.py /tmp/wheel-rsi
           gcc -O1 -g -fsanitize=address,undefined tests/test-adaptive-policy.c -o /tmp/policy
           /tmp/policy
           gcc -O1 -g -fsanitize=address,undefined tests/test-portable-sender.c -o /tmp/portable
@@ -79,7 +81,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 0400a948483631227b30bdac8a46ad8904d8562b
+          ref: 3f8ade08c5416d6d580a25c67ea34e8a40e41b88
           persist-credentials: false
       - name: Reproduce source from the already-public V35 tree
         run: |
@@ -103,7 +105,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 0400a948483631227b30bdac8a46ad8904d8562b
+          ref: 3f8ade08c5416d6d580a25c67ea34e8a40e41b88
           persist-credentials: false
       - name: Reproduce source from the already-public V35 tree
         run: |
@@ -124,7 +126,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 0400a948483631227b30bdac8a46ad8904d8562b
+          ref: 3f8ade08c5416d6d580a25c67ea34e8a40e41b88
           persist-credentials: false
       - name: Reproduce source from the already-public V35 tree
         run: |
@@ -145,7 +147,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 0400a948483631227b30bdac8a46ad8904d8562b
+          ref: 3f8ade08c5416d6d580a25c67ea34e8a40e41b88
           persist-credentials: false
       - name: Reproduce source from the already-public V35 tree
         run: |
@@ -167,7 +169,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 0400a948483631227b30bdac8a46ad8904d8562b
+          ref: 3f8ade08c5416d6d580a25c67ea34e8a40e41b88
           persist-credentials: false
       - name: Reproduce source from the already-public V35 tree
         run: |
@@ -188,7 +190,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 0400a948483631227b30bdac8a46ad8904d8562b
+          ref: 3f8ade08c5416d6d580a25c67ea34e8a40e41b88
           persist-credentials: false
       - name: Reproduce source from the already-public V35 tree
         run: |
